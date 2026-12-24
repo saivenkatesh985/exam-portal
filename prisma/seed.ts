@@ -82,29 +82,37 @@ async function main() {
       }))
     );
 
-    await prisma.$transaction(async (tx) => {
-      for (const s of hashed) {
-        const user = await tx.user.create({
-          data: {
-            name: s.name,
-            email: `${s.rollNo.toLowerCase()}@mrdu.edu.in`,
-            rollNo: s.rollNo.toUpperCase(),
-            studentClass: s.branch,
-            year: "II Year",
-            section: s.section,
-            mustChangePassword: true,
-            passwordHash: s.passwordHash,
-            role: "STUDENT",
-          },
-        });
-        const classId = groupByKey.get(`${s.branch}::${s.section}`);
-        if (classId) {
-          await tx.classEnrollment.create({
-            data: { classId, userId: user.id, roleInClass: "STUDENT" },
-          });
-        }
-      }
+    await prisma.user.createMany({
+      data: hashed.map((s) => ({
+        name: s.name,
+        email: `${s.rollNo.toLowerCase()}@mrdu.edu.in`,
+        rollNo: s.rollNo.toUpperCase(),
+        studentClass: s.branch,
+        branch: s.branch,
+        year: "II Year",
+        section: s.section,
+        mustChangePassword: true,
+        passwordHash: s.passwordHash,
+        role: "STUDENT",
+      })),
+      skipDuplicates: true,
     });
+    const emails = hashed.map((s) => `${s.rollNo.toLowerCase()}@mrdu.edu.in`);
+    const createdUsers = await prisma.user.findMany({
+      where: { email: { in: emails } },
+      select: { id: true, email: true },
+    });
+    const idByEmail = new Map(createdUsers.map((u) => [u.email, u.id]));
+    const enrollments = hashed
+      .map((s) => {
+        const classId = groupByKey.get(`${s.branch}::${s.section}`);
+        const userId = idByEmail.get(`${s.rollNo.toLowerCase()}@mrdu.edu.in`);
+        return classId && userId ? { classId, userId, roleInClass: "STUDENT" } : null;
+      })
+      .filter((e): e is { classId: string; userId: string; roleInClass: string } => e !== null);
+    if (enrollments.length) {
+      await prisma.classEnrollment.createMany({ data: enrollments, skipDuplicates: true });
+    }
   }
 
   await prisma.auditLog.create({
