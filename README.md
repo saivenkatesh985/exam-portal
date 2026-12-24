@@ -21,7 +21,6 @@ Open `http://localhost:3000`.
 | --- | --- |
 | `DATABASE_URL` | `file:./dev.db` (local SQLite) or PostgreSQL URL (set provider to `postgresql` in `prisma/schema.prisma` for Vercel) |
 | `JWT_SECRET` | 32+ random characters (required in production) |
-| `ADMIN_ACCESS_CODE` | Server-only master key for Primary Admin temporary passwords (default `S@051227`) |
 
 ## Logins
 
