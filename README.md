@@ -26,7 +26,7 @@ Open `http://localhost:3000`.
 
 | Role | Identifier | Password |
 | --- | --- | --- |
-| Primary Admin | `admin@mrdu.edu.in` | `Admin@123` |
+| Primary Admin | `admin@mrdu.edu.in` |
 | Co-Admin | `sai@mrdu.edu.in` | set by Primary Admin |
 | Faculty | Faculty ID or `<facultyId>@mrdu.edu.in` | temporary password from import / Admin |
 | Students | Roll No or `<rollNo>@mrdu.edu.in` | temporary password in `prisma/mrdu-students.tsv` |
