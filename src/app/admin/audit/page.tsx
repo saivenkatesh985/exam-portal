@@ -3,14 +3,18 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ShieldCheck, Search, RefreshCw, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
+import { ShieldCheck, Search, RefreshCw, AlertTriangle, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { PageHeader, DateText } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/input";
 import { EmptyState, Skeleton, Table } from "@/components/ui/misc";
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog";
 import { describeJson, type AuditLogRow } from "@/app/admin/_shared";
 
 const actionVariant = (action: string): "success" | "warning" | "danger" | "info" | "secondary" => {
@@ -32,6 +36,11 @@ export default function AdminAuditPage() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
+  const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
+  const [clearMode, setClearMode] = React.useState<"SELECTED" | "ALL" | null>(null);
+  const [clearConfirm, setClearConfirm] = React.useState("");
+  const [clearing, setClearing] = React.useState(false);
+  const [clearError, setClearError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     void apiFetch<{ user: { adminLevel?: string | null } }>("/api/auth/me", { silent: true })
@@ -68,6 +77,15 @@ export default function AdminAuditPage() {
     });
   };
 
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
   const q = search.trim().toLowerCase();
   const filtered = q
     ? logs.filter(
@@ -81,15 +99,69 @@ export default function AdminAuditPage() {
       )
     : logs;
 
+  const allVisibleSelected = filtered.length > 0 && filtered.every((l) => selectedIds.has(l.id));
+  const toggleSelectAll = () => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allVisibleSelected) filtered.forEach((l) => next.delete(l.id));
+      else filtered.forEach((l) => next.add(l.id));
+      return next;
+    });
+  };
+
+  const openClear = (mode: "SELECTED" | "ALL") => {
+    setClearMode(mode);
+    setClearConfirm("");
+    setClearError(null);
+  };
+
+  const confirmClear = async () => {
+    if (!clearMode || clearing) return;
+    if (clearConfirm.trim() !== "CLEAR") {
+      setClearError('Type "CLEAR" to confirm.');
+      return;
+    }
+    setClearing(true);
+    setClearError(null);
+    try {
+      const res = await apiFetch<{ deletedCount: number }>("/api/audit-logs", {
+        method: "DELETE",
+        body: JSON.stringify(clearMode === "ALL" ? { clearAll: true } : { ids: Array.from(selectedIds) }),
+      });
+      toast.success(`Cleared ${res.deletedCount} audit entr${res.deletedCount === 1 ? "y" : "ies"} — recorded in Audit Log`);
+      setClearMode(null);
+      setSelectedIds(new Set());
+      await loadLogs();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to clear audit log";
+      setClearError(message);
+      toast.error(message);
+    } finally {
+      setClearing(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Audit Log"
         description="Immutable history of administrative actions, mark overrides and enrollment changes."
         actions={
-          <Button variant="outline" onClick={() => void loadLogs()}>
-            <RefreshCw className="h-4 w-4" /> Refresh
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              disabled={selectedIds.size === 0}
+              onClick={() => openClear("SELECTED")}
+            >
+              <Trash2 className="h-4 w-4" /> Clear Selected ({selectedIds.size})
+            </Button>
+            <Button variant="destructive" onClick={() => openClear("ALL")}>
+              <Trash2 className="h-4 w-4" /> Clear All
+            </Button>
+            <Button variant="outline" onClick={() => void loadLogs()}>
+              <RefreshCw className="h-4 w-4" /> Refresh
+            </Button>
+          </>
         }
       />
 
@@ -127,6 +199,15 @@ export default function AdminAuditPage() {
         <Table>
           <thead className="bg-slate-50 text-xs uppercase text-muted-foreground">
             <tr>
+              <th className="px-3 py-3 w-10">
+                <input
+                  type="checkbox"
+                  aria-label="Select all visible audit entries"
+                  checked={allVisibleSelected}
+                  onChange={toggleSelectAll}
+                  className="h-4 w-4 accent-primary"
+                />
+              </th>
               <th className="px-4 py-3 font-medium">Timestamp</th>
               <th className="px-4 py-3 font-medium">Actor</th>
               <th className="px-4 py-3 font-medium">Action</th>
@@ -141,6 +222,15 @@ export default function AdminAuditPage() {
               return (
                 <React.Fragment key={log.id}>
                   <tr className="align-top hover:bg-slate-50/70">
+                    <td className="px-3 py-3">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select audit entry ${log.action}`}
+                        checked={selectedIds.has(log.id)}
+                        onChange={() => toggleSelect(log.id)}
+                        className="h-4 w-4 accent-primary"
+                      />
+                    </td>
                     <td className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
                       <DateText value={log.createdAt} withTime />
                     </td>
@@ -170,7 +260,7 @@ export default function AdminAuditPage() {
                   </tr>
                   {isOpen && (
                     <tr className="bg-slate-50/80">
-                      <td colSpan={6} className="px-4 py-3">
+                      <td colSpan={7} className="px-4 py-3">
                         <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                           Event details
                         </p>
@@ -188,6 +278,51 @@ export default function AdminAuditPage() {
       )}
 
       <p className="text-xs text-muted-foreground">Showing {filtered.length} of {logs.length} loaded entries</p>
+
+      <Dialog open={Boolean(clearMode)} onOpenChange={(open) => !open && setClearMode(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-rose-700">
+              <Trash2 className="h-5 w-5" />
+              {clearMode === "ALL" ? "Clear All Audit Logs" : `Clear ${selectedIds.size} Selected Entr${selectedIds.size === 1 ? "y" : "ies"}`}
+            </DialogTitle>
+            <DialogDescription>
+              {clearMode === "ALL"
+                ? "This removes every audit entry currently stored. A single AUDIT_LOG_CLEARED record will be written afterward."
+                : "The selected audit entries will be permanently removed. A single AUDIT_LOG_CLEARED record will be written afterward."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            {clearError && (
+              <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                {clearError}
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="audit-clear-confirm" className="text-xs">
+                Type <strong className="font-mono">CLEAR</strong> to confirm
+              </Label>
+              <Input
+                id="audit-clear-confirm"
+                value={clearConfirm}
+                onChange={(e) => setClearConfirm(e.target.value)}
+                placeholder="CLEAR"
+                disabled={clearing}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" disabled={clearing} onClick={() => setClearMode(null)}>Cancel</Button>
+            <Button
+              variant="destructive"
+              disabled={clearing || clearConfirm.trim() !== "CLEAR"}
+              onClick={() => void confirmClear()}
+            >
+              {clearing ? "Clearing…" : "Clear Audit Logs"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
