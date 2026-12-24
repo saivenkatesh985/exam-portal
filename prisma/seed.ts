@@ -95,7 +95,6 @@ async function main() {
         passwordHash: s.passwordHash,
         role: "STUDENT",
       })),
-      skipDuplicates: true,
     });
     const emails = hashed.map((s) => `${s.rollNo.toLowerCase()}@mrdu.edu.in`);
     const createdUsers = await prisma.user.findMany({
@@ -111,7 +110,7 @@ async function main() {
       })
       .filter((e): e is { classId: string; userId: string; roleInClass: string } => e !== null);
     if (enrollments.length) {
-      await prisma.classEnrollment.createMany({ data: enrollments, skipDuplicates: true });
+      await prisma.classEnrollment.createMany({ data: enrollments });
     }
   }
 

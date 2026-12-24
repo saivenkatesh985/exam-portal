@@ -208,6 +208,15 @@ export default function AdminUsersPage() {
   const [deleteError, setDeleteError] = React.useState<string | null>(null);
   const deleteLockRef = React.useRef(false);
 
+  const [bulkPwOpen, setBulkPwOpen] = React.useState(false);
+  const [bulkPwGroup, setBulkPwGroup] = React.useState<"STUDENT" | "FACULTY" | "CO_ADMIN">("STUDENT");
+  const [bulkPwValue, setBulkPwValue] = React.useState("");
+  const [bulkPwConfirm, setBulkPwConfirm] = React.useState("");
+  const [bulkPwMasterKey, setBulkPwMasterKey] = React.useState("");
+  const [bulkPwSaving, setBulkPwSaving] = React.useState(false);
+  const [bulkPwError, setBulkPwError] = React.useState<string | null>(null);
+  const bulkPwLockRef = React.useRef(false);
+
   const [passwordTarget, setPasswordTarget] = React.useState<UserRow | null>(null);
   const [passwordSaving, setPasswordSaving] = React.useState(false);
   const [passwordError, setPasswordError] = React.useState<string | null>(null);
@@ -604,6 +613,66 @@ export default function AdminUsersPage() {
     }
   };
 
+  const openBulkPw = () => {
+    setBulkPwGroup(userSection === "FACULTY" ? "FACULTY" : userSection === "CO_ADMIN" ? "CO_ADMIN" : "STUDENT");
+    setBulkPwValue("");
+    setBulkPwConfirm("");
+    setBulkPwMasterKey("");
+    setBulkPwError(null);
+    setBulkPwOpen(true);
+  };
+
+  const submitBulkTempPassword = async () => {
+    if (bulkPwLockRef.current) return;
+    if (bulkPwValue.length < 6) {
+      setBulkPwError("Temporary password must be at least 6 characters.");
+      return;
+    }
+    if (bulkPwValue !== bulkPwConfirm) {
+      setBulkPwError("Password and confirmation do not match.");
+      return;
+    }
+    if (!bulkPwMasterKey.trim()) {
+      setBulkPwError("Admin Master Key is required.");
+      return;
+    }
+    bulkPwLockRef.current = true;
+    setBulkPwSaving(true);
+    setBulkPwError(null);
+    try {
+      const res = await apiFetch<{ group: string; updatedCount: number }>("/api/users/bulk-temp-password", {
+        method: "POST",
+        body: JSON.stringify({
+          group: bulkPwGroup,
+          password: bulkPwValue,
+          adminAccessCode: bulkPwMasterKey.trim(),
+        }),
+      });
+      toast.success(`Temporary password set for ${res.updatedCount} ${res.group === "CO_ADMIN" ? "Co-Admins" : res.group === "STUDENT" ? "Students" : "Faculty"} — all must change on next login`);
+      setSaveConfirmation({
+        name: `All ${bulkPwGroup === "CO_ADMIN" ? "Co-Admins" : bulkPwGroup === "STUDENT" ? "Students" : "Faculty"}`,
+        email: "Bulk temporary password update",
+        loginId: `${res.updatedCount} accounts`,
+        identifier: null,
+        identifierLabel: "Roll No",
+        branch: null,
+        section: null,
+        classSummary: [`${res.updatedCount} accounts updated · AuditLog: BULK_TEMP_PASSWORD_SET`],
+        passwordStatus: "temporary_password_set",
+        tempPassword: bulkPwValue,
+      });
+      setBulkPwOpen(false);
+      await loadUsers();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to set bulk temporary password";
+      setBulkPwError(message);
+      toast.error(message);
+    } finally {
+      setBulkPwSaving(false);
+      bulkPwLockRef.current = false;
+    }
+  };
+
   const pwForm = useForm<PasswordFormValues>({
     resolver: zodResolver(passwordSchema),
     defaultValues: { password: "", confirm: "", adminAccessCode: "", accessCode: "" },
@@ -773,6 +842,11 @@ export default function AdminUsersPage() {
           <>
             {isCoAdminSession && (
               <Badge variant="warning" className="self-center">CO-ADMIN (Limited)</Badge>
+            )}
+            {sessionLoaded && isSuperiorAdminSession && (
+              <Button variant="outline" onClick={openBulkPw}>
+                <KeyRound className="h-4 w-4" /> Bulk Set Temp Password
+              </Button>
             )}
             <Button
               variant="outline"
@@ -1538,6 +1612,93 @@ export default function AdminUsersPage() {
               onClick={() => void confirmDeleteUser()}
             >
               {deleteSaving ? "Deleting…" : "Delete User"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk set temporary password for an entire group (Primary Admin only) */}
+      <Dialog open={bulkPwOpen} onOpenChange={(open) => !open && setBulkPwOpen(false)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <KeyRound className="h-5 w-5 text-primary" /> Bulk Set Temporary Password
+            </DialogTitle>
+            <DialogDescription>
+              Set one temporary password for every active account in a group. All affected users must change it on next login.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="bulk-pw-group">Select group</Label>
+              <Select
+                id="bulk-pw-group"
+                value={bulkPwGroup}
+                onChange={(e) => setBulkPwGroup(e.target.value as "STUDENT" | "FACULTY" | "CO_ADMIN")}
+                disabled={bulkPwSaving}
+              >
+                <option value="STUDENT">
+                  All Students ({users.filter((u) => u.role === "STUDENT" && u.isActive).length})
+                </option>
+                <option value="FACULTY">
+                  All Faculty ({users.filter((u) => u.role === "FACULTY" && u.isActive).length})
+                </option>
+                <option value="CO_ADMIN">
+                  All Co-Admins ({users.filter((u) => u.role === "ADMIN" && u.adminLevel === "CO_ADMIN" && u.isActive).length})
+                </option>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="bulk-pw-value">New temporary password</Label>
+              <Input
+                id="bulk-pw-value"
+                type="password"
+                autoComplete="new-password"
+                value={bulkPwValue}
+                onChange={(e) => setBulkPwValue(e.target.value)}
+                placeholder="Min. 6 characters"
+                disabled={bulkPwSaving}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="bulk-pw-confirm">Confirm temporary password</Label>
+              <Input
+                id="bulk-pw-confirm"
+                type="password"
+                autoComplete="new-password"
+                value={bulkPwConfirm}
+                onChange={(e) => setBulkPwConfirm(e.target.value)}
+                placeholder="Re-enter password"
+                disabled={bulkPwSaving}
+              />
+            </div>
+            <div className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50/70 p-3">
+              <Label htmlFor="bulk-pw-master" className="text-xs font-semibold text-amber-900">
+                Admin Master Key (required)
+              </Label>
+              <Input
+                id="bulk-pw-master"
+                type="password"
+                autoComplete="off"
+                value={bulkPwMasterKey}
+                onChange={(e) => setBulkPwMasterKey(e.target.value)}
+                placeholder="Enter Admin Master Key"
+                disabled={bulkPwSaving}
+              />
+            </div>
+            {bulkPwError && (
+              <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                {bulkPwError}
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" disabled={bulkPwSaving} onClick={() => setBulkPwOpen(false)}>Cancel</Button>
+            <Button
+              disabled={bulkPwSaving || bulkPwValue.length < 6 || bulkPwValue !== bulkPwConfirm || !bulkPwMasterKey.trim()}
+              onClick={() => void submitBulkTempPassword()}
+            >
+              {bulkPwSaving ? "Applying…" : "Set Temporary Password for Group"}
             </Button>
           </DialogFooter>
         </DialogContent>

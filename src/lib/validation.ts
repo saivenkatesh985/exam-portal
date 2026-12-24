@@ -108,6 +108,12 @@ export const changePasswordSchema = z
     path: ["confirmPassword"],
   });
 
+export const bulkTempPasswordSchema = z.object({
+  group: z.enum(["STUDENT", "FACULTY", "CO_ADMIN"]),
+  password: z.string().min(6, "Temporary password must be at least 6 characters").max(128),
+  adminAccessCode: z.string().trim().min(1, "Admin Master Key is required").max(128),
+});
+
 export const importUsersSchema = z.object({
   preview: z.boolean().optional(),
   rows: z
