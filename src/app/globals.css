@@ -1,0 +1,143 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 40% 98%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --primary: 221 83% 53%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 214 95% 93%;
+    --accent-foreground: 222 47% 11%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 221 83% 53%;
+    --radius: 0.65rem;
+    /* Malla Reddy (MR) Deemed to be University brand palette */
+    --mrdu-coral: #F05336;
+    --mrdu-navy: #13294B;
+    --mrdu-laurel: #4E8A44;
+  }
+
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+/* Dark & high-contrast themes driven by data-theme on <html> */
+:root[data-theme="dark"] {
+  --background: 222 47% 8%;
+  --foreground: 210 40% 96%;
+  --card: 222 40% 12%;
+  --card-foreground: 210 40% 96%;
+  --primary: 217 91% 62%;
+  --primary-foreground: 222 47% 8%;
+  --secondary: 217 33% 18%;
+  --secondary-foreground: 210 40% 96%;
+  --muted: 217 33% 18%;
+  --muted-foreground: 215 20% 70%;
+  --accent: 217 33% 22%;
+  --accent-foreground: 210 40% 96%;
+  --destructive: 0 72% 58%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 217 33% 26%;
+  --input: 217 33% 26%;
+  --ring: 217 91% 70%;
+}
+
+:root[data-theme="high-contrast"] {
+  --background: 0 0% 100%;
+  --foreground: 0 0% 0%;
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 0%;
+  --primary: 0 0% 0%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 0 0% 92%;
+  --secondary-foreground: 0 0% 0%;
+  --muted: 0 0% 94%;
+  --muted-foreground: 0 0% 15%;
+  --accent: 0 0% 88%;
+  --accent-foreground: 0 0% 0%;
+  --destructive: 0 100% 30%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 0 0% 0%;
+  --input: 0 0% 0%;
+  --ring: 0 0% 0%;
+}
+
+:root[data-theme="high-contrast"] * {
+  border-width: 1.5px !important;
+  outline-color: #000 !important;
+}
+
+:root[data-theme="high-contrast"] :focus-visible {
+  outline: 3px solid #000 !important;
+  outline-offset: 2px !important;
+}
+
+/* Make common hardcoded light surfaces adapt to dark mode */
+.dark body,
+.dark .bg-white,
+.dark .bg-slate-50,
+.dark .bg-slate-50\/70,
+.dark .bg-slate-50\/40 {
+  background-color: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+}
+.dark .text-slate-900,
+.dark .text-slate-800,
+.dark .text-slate-700 {
+  color: hsl(var(--foreground));
+}
+.dark .text-muted-foreground {
+  color: hsl(var(--muted-foreground));
+}
+.dark .border,
+.dark .border-slate-200,
+.dark .divide-y > * {
+  border-color: hsl(var(--border));
+}
+.dark .bg-secondary {
+  background-color: hsl(var(--secondary));
+}
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-secondary:hover {
+  background-color: hsl(var(--accent));
+}
+
+@layer utilities {
+  .glass {
+    @apply bg-white/80 backdrop-blur-md;
+  }
+  .bg-mrdu-navy {
+    background-color: var(--mrdu-navy);
+  }
+  .text-mrdu-navy {
+    color: var(--mrdu-navy);
+  }
+  .bg-mrdu-coral {
+    background-color: var(--mrdu-coral);
+  }
+  .text-mrdu-coral {
+    color: var(--mrdu-coral);
+  }
+  .bg-mrdu-laurel {
+    background-color: var(--mrdu-laurel);
+  }
+  .text-mrdu-laurel {
+    color: var(--mrdu-laurel);
+  }
+}

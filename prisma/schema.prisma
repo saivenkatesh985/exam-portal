@@ -1,0 +1,269 @@
+// Prisma schema for Exam Portal.
+// SQLite is used for zero-config local development. Enum-like fields are stored as
+// String and strictly validated by Zod in src/lib/validation.ts.
+// For PostgreSQL production: change provider to "postgresql" and optionally convert
+// String enum columns to native Prisma enum types.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String   @id @default(cuid())
+  name               String
+  email              String   @unique
+  passwordHash       String
+  role               String   // ADMIN | FACULTY | STUDENT (CO_ADMIN maps to ADMIN + adminLevel=CO_ADMIN)
+  adminLevel         String?  // SUPER_ADMIN | CO_ADMIN (null on legacy ADMIN = SUPER_ADMIN)
+  studentClass       String?
+  employeeId         String?
+  branch             String?
+  section            String?
+  year               String?
+  semester           String?
+  rollNo             String?
+  mustChangePassword Boolean  @default(false)
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  enrollments       ClassEnrollment[]
+  createdExams      Exam[]                 @relation("ExamCreator")
+  attempts          Attempt[]
+  studentOverrides    StudentExamOverride[]      @relation("OverrideStudent")
+  grantedOverrides    StudentExamOverride[]      @relation("OverrideGranter")
+  questionBank        QuestionBankItem[]
+  generatedCodes      PasswordChangeAccessCode[] @relation("CodeGeneratedBy")
+  issuedCodes         PasswordChangeAccessCode[] @relation("CodeIssuedToCoAdmin")
+  auditLogs           AuditLog[]                 @relation("AuditActor")
+
+  @@index([role])
+  @@index([isActive])
+}
+
+model ClassGroup {
+  id          String   @id @default(cuid())
+  name        String
+  code        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+
+  enrollments ClassEnrollment[]
+  exams       Exam[]
+
+  @@index([code])
+}
+
+model ClassEnrollment {
+  id         String     @id @default(cuid())
+  classId    String
+  userId     String
+  roleInClass String     // FACULTY | STUDENT
+
+  classGroup ClassGroup @relation(fields: [classId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, userId])
+  @@index([userId, roleInClass])
+  @@index([classId, roleInClass])
+}
+
+model Exam {
+  id                     String   @id @default(cuid())
+  title                  String
+  subject                String
+  description            String?
+  instructions           String?
+  createdById            String
+  classId                String?
+  durationMinutes        Int      @default(60)
+  totalMarks             Float    @default(0)
+  passMarks              Float    @default(0)
+  negativeMarkingEnabled Boolean  @default(false)
+  shuffleQuestions       Boolean  @default(false)
+  shuffleOptions         Boolean  @default(false)
+  timingMode             String   @default("BOTH") // DURATION | WINDOW | BOTH
+  maxAttempts            Int?     @default(1) // null = unlimited
+  attemptScorePolicy     String   @default("LATEST") // LATEST | HIGHEST | FIRST
+  startTime              DateTime @default(now())
+  endTime                DateTime
+  isPublished            Boolean  @default(false)
+  resultsPublished       Boolean  @default(false)
+  resultReleaseMode      String   @default("MANUAL_PUBLISH") // INSTANT | MANUAL_PUBLISH
+  accessKey              String?
+  autoSubmitOnViolation    Boolean  @default(false)
+  maxViolations            Int      @default(3)
+  restrictToGrantedStudents Boolean @default(false)
+  isLocked                 Boolean  @default(false)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  createdBy   User                 @relation("ExamCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  classGroup  ClassGroup?          @relation(fields: [classId], references: [id], onDelete: SetNull)
+  questions   Question[]
+  attempts    Attempt[]
+  overrides   StudentExamOverride[]
+
+  @@index([createdById])
+  @@index([classId])
+  @@index([startTime, endTime])
+  @@index([isPublished, resultsPublished])
+}
+
+model Question {
+  id             String   @id @default(cuid())
+  examId         String
+  type           String   // MCQ_SINGLE | MCQ_MULTI | FILL_BLANK | TRUE_FALSE | SHORT_ANSWER | DESCRIPTIVE | MATCHING
+  prompt         String
+  imageUrl       String?
+  options        Json?    // MCQ: string[] | TRUE_FALSE: not used | MATCHING: { left: string[]; right: string[] }
+  correctAnswer  Json?    // MCQ_SINGLE: string index | MCQ_MULTI: string[] indices | TRUE_FALSE: boolean | FILL_BLANK: string[] | SHORT_ANSWER: string[] keywords | DESCRIPTIVE: null | MATCHING: number[] (left index -> right index)
+  acceptedBlanks Json?    // string[][] - accepted synonyms per {{blank}} placeholder
+  partialCredit  Boolean  @default(false)
+  marks          Float    @default(1)
+  negativeMarks  Float    @default(0)
+  difficulty     String   @default("MEDIUM") // EASY | MEDIUM | HARD
+  explanation    String?
+  orderIndex     Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  exam    Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  answers Answer[]
+
+  @@index([examId, orderIndex])
+}
+
+model Attempt {
+  id             String    @id @default(cuid())
+  examId         String
+  studentId      String
+  attemptNumber  Int       @default(1)
+  extraMinutes   Int       @default(0)
+  extraTimeNote  String?
+  startedAt      DateTime  @default(now())
+  submittedAt    DateTime?
+  status         String    @default("IN_PROGRESS") // IN_PROGRESS | SUBMITTED | GRADED
+  totalScore     Float     @default(0)
+  isPassed                  Boolean   @default(false)
+  tabSwitchCount            Int       @default(0)
+  fullscreenExitCount       Int       @default(0)
+  autoSubmittedForViolation Boolean   @default(false)
+  violationReason           String?
+  updatedAt                 DateTime  @updatedAt
+
+  exam    Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  student User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  answers Answer[]
+
+  @@index([examId, studentId])
+  @@index([studentId])
+  @@index([examId, status])
+}
+
+model StudentExamOverride {
+  id                  String   @id @default(cuid())
+  examId              String
+  studentId           String
+  accessGranted       Boolean  @default(false)
+  bonusAttempts       Int      @default(0)
+  attemptLimitOverride Int?
+  overrideReason      String?
+  note                String?
+  grantedById         String?
+  updatedAt           DateTime @updatedAt
+
+  exam      Exam  @relation(fields: [examId], references: [id], onDelete: Cascade)
+  student   User  @relation("OverrideStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  grantedBy User? @relation("OverrideGranter", fields: [grantedById], references: [id], onDelete: SetNull)
+
+  @@unique([examId, studentId])
+  @@index([studentId])
+}
+
+model Answer {
+  id                String   @id @default(cuid())
+  attemptId         String
+  questionId        String
+  responseData      Json?    // See grading.ts for shape per question type
+  isCorrect         Boolean?
+  marksAwarded      Float    @default(0)
+  isManuallyGraded  Boolean  @default(false)
+  teacherFeedback   String?
+  markedForReview   Boolean  @default(false)
+
+  attempt   Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question  Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+  @@index([attemptId])
+  @@index([questionId])
+}
+
+model QuestionBankItem {
+  id             String   @id @default(cuid())
+  ownerId        String
+  subject        String
+  topic          String   @default("General")
+  difficulty     String   @default("MEDIUM") // EASY | MEDIUM | HARD
+  type           String   // same 7 types as Question
+  prompt         String
+  imageUrl       String?
+  options        Json?
+  correctAnswer  Json?
+  acceptedBlanks Json?
+  partialCredit  Boolean  @default(false)
+  marks          Float    @default(1)
+  negativeMarks  Float    @default(0)
+  explanation    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+  @@index([subject, topic])
+  @@index([difficulty, type])
+}
+
+model PasswordChangeAccessCode {
+  id                String    @id @default(cuid())
+  codeHash          String
+  codeLast4         String?
+  generatedById     String
+  issuedToCoAdminId String
+  targetUserId      String?
+  allowedRoles      Json?     // JSON array of allowed target roles, default ["FACULTY","STUDENT"]
+  expiresAt         DateTime
+  usedAt            DateTime?
+  revokedAt         DateTime?
+  attemptsUsed      Int       @default(0)
+  maxAttempts       Int       @default(5)
+  createdAt         DateTime  @default(now())
+
+  generatedBy     User @relation("CodeGeneratedBy", fields: [generatedById], references: [id], onDelete: Cascade)
+  issuedToCoAdmin User @relation("CodeIssuedToCoAdmin", fields: [issuedToCoAdminId], references: [id], onDelete: Cascade)
+
+  @@index([issuedToCoAdminId, expiresAt])
+  @@index([usedAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  action     String
+  targetType String
+  targetId   String
+  reason     String?
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  actor User @relation("AuditActor", fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId])
+}
