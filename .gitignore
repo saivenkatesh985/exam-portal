@@ -6,4 +6,5 @@ out
 prisma/*.db
 prisma/*.db-journal
 *.log
+*.tsbuildinfo
 coverage
