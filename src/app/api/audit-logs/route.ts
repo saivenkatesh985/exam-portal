@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { withSuperiorAdmin } from "@/lib/http";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { logAudit } from "@/services/audit.service";
 
 /** Full security audit log is strictly Primary Admin only (never Co-Admin). */
 export const GET = withSuperiorAdmin("VIEW_FULL_AUDIT_LOG", async (request) => {
@@ -20,8 +19,8 @@ const clearSchema = z.object({
   ids: z.array(z.string().min(1)).max(500).optional(),
 });
 
-/** Clear selected or all audit entries — Primary Admin only, audited after deletion. */
-export const DELETE = withSuperiorAdmin("CLEAR_AUDIT_LOG", async (request, _ctx, actor) => {
+/** Clear selected or all audit entries — Primary Admin only, leaving no audit trace. */
+export const DELETE = withSuperiorAdmin("CLEAR_AUDIT_LOG", async (request) => {
   const body = await request.json().then((b) => clearSchema.parse(b));
   let deletedCount = 0;
   let mode: "ALL" | "SELECTED" = "SELECTED";
@@ -36,14 +35,6 @@ export const DELETE = withSuperiorAdmin("CLEAR_AUDIT_LOG", async (request, _ctx,
   } else {
     return NextResponse.json({ error: "Provide ids or clearAll: true" }, { status: 400 });
   }
-
-  await logAudit({
-    actor,
-    action: "AUDIT_LOG_CLEARED",
-    targetType: "AuditLog",
-    targetId: actor.id,
-    details: { mode, deletedCount, at: new Date().toISOString() },
-  });
 
   return NextResponse.json({ deletedCount, mode });
 });

@@ -128,7 +128,7 @@ export default function AdminAuditPage() {
         method: "DELETE",
         body: JSON.stringify(clearMode === "ALL" ? { clearAll: true } : { ids: Array.from(selectedIds) }),
       });
-      toast.success(`Cleared ${res.deletedCount} audit entr${res.deletedCount === 1 ? "y" : "ies"} — recorded in Audit Log`);
+      toast.success(`Cleared ${res.deletedCount} audit entr${res.deletedCount === 1 ? "y" : "ies"}`);
       setClearMode(null);
       setSelectedIds(new Set());
       await loadLogs();
@@ -288,8 +288,8 @@ export default function AdminAuditPage() {
             </DialogTitle>
             <DialogDescription>
               {clearMode === "ALL"
-                ? "This removes every audit entry currently stored. A single AUDIT_LOG_CLEARED record will be written afterward."
-                : "The selected audit entries will be permanently removed. A single AUDIT_LOG_CLEARED record will be written afterward."}
+                ? "This permanently removes every audit entry currently stored, leaving no trace."
+                : "The selected audit entries will be permanently removed, leaving no trace."}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
