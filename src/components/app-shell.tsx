@@ -92,7 +92,7 @@ export function AppShell({
         </div>
         {isCoAdmin && (
           <span className="ml-auto rounded-md border border-amber-400/50 bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
-            CO-ADMIN (Limited)
+            CO-ADMIN
           </span>
         )}
       </div>
@@ -127,7 +127,7 @@ export function AppShell({
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-white">{user.name}</p>
             <p className="truncate text-xs text-slate-400">
-              {isCoAdmin ? "CO-ADMIN (Limited)" : user.role === "ADMIN" ? "PRIMARY ADMIN" : user.role}
+              {isCoAdmin ? "CO-ADMIN" : user.role === "ADMIN" ? "PRIMARY ADMIN" : user.role}
             </p>
             {(profile?.rollNo || profile?.studentClass || profile?.section) && (
               <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-slate-400">
@@ -175,7 +175,7 @@ export function AppShell({
             <span className="truncate text-sm">MRDU Exam Portal</span>
             {isCoAdmin && (
               <span className="shrink-0 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
-                CO-ADMIN (Limited)
+                CO-ADMIN
               </span>
             )}
           </div>

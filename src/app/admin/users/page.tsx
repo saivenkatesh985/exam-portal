@@ -835,13 +835,13 @@ export default function AdminUsersPage() {
         title="User Management"
         description={
           isCoAdminSession
-            ? "CO-ADMIN (Limited): manage Faculty and Students only. Password resets require a 6-digit code from a Primary Admin."
+            ? "CO-ADMIN: manage Faculty and Students only. Password resets require a 6-digit code from a Primary Admin."
             : "Create accounts, assign classes, reset passwords and bulk-import users."
         }
         actions={
           <>
             {isCoAdminSession && (
-              <Badge variant="warning" className="self-center">CO-ADMIN (Limited)</Badge>
+              <Badge variant="warning" className="self-center">CO-ADMIN</Badge>
             )}
             {sessionLoaded && isSuperiorAdminSession && (
               <Button variant="outline" onClick={openBulkPw}>

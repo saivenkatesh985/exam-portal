@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { HttpError } from "@/lib/http";
+import { requireSuperiorAdmin } from "@/lib/admin-security";
 import { logAudit } from "@/services/audit.service";
 import { assertExamManageable, assertExamVisible, getInstructorClassIds } from "@/services/exams.service";
 import { computeTotalScore, gradeQuestion, isManualReviewQuestion } from "@/lib/grading";
@@ -560,6 +561,8 @@ export async function getExamAttemptDetail(examId: string, attemptId: string, ac
 
 export async function manualGrade(attemptId: string, input: ManualGradeInput, actor: AuthUser) {
   if (actor.role === "STUDENT") throw new HttpError(403, "Students cannot grade attempts");
+  // Only Primary Admin may override marks; Co-Admin has read-only access to marks.
+  if (actor.role === "ADMIN") await requireSuperiorAdmin(actor, "MARK_OVERRIDE");
   const attempt = await assertAttemptAccess(attemptId, actor);
   if (attempt.status === "IN_PROGRESS") throw new HttpError(400, "Cannot grade an in-progress attempt");
 

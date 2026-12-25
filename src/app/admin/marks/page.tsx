@@ -80,6 +80,13 @@ export default function AdminMarksPage() {
   const [reason, setReason] = React.useState("");
   const [detailLoading, setDetailLoading] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
+  const [canOverride, setCanOverride] = React.useState(false);
+
+  React.useEffect(() => {
+    void apiFetch<{ user: { adminLevel?: string | null } }>("/api/auth/me", { silent: true })
+      .then((res) => setCanOverride(res.user?.adminLevel !== "CO_ADMIN"))
+      .catch(() => setCanOverride(false));
+  }, []);
 
   const loadData = React.useCallback(async () => {
     setLoading(true);
@@ -185,7 +192,7 @@ export default function AdminMarksPage() {
   };
 
   const submitOverride = async () => {
-    if (!overrideTarget || !detail) return;
+    if (!canOverride || !overrideTarget || !detail) return;
     const originalByQuestion = new Map(detail.breakdown.map((b) => [b.questionId, b]));
     const changed = rows.filter((r) => {
       const original = originalByQuestion.get(r.questionId);
@@ -229,8 +236,10 @@ export default function AdminMarksPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Marks & Overrides"
-        description="Inspect all submitted marks, filter by exam/class/student and override grading with optional audit remarks."
+        title="Marks"
+        description={canOverride
+          ? "Inspect all submitted marks, filter by exam/class/student and adjust grading with optional audit remarks."
+          : "Inspect all submitted marks and filter by exam, class or student."}
         actions={
           <Button variant="outline" onClick={() => void loadData()}>
             <RefreshCw className="h-4 w-4" /> Refresh
@@ -359,9 +368,13 @@ export default function AdminMarksPage() {
                   <DateText value={row.submittedAt} withTime />
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <Button variant="outline" size="sm" onClick={() => void openOverride(row)}>
-                    <ShieldAlert className="h-3.5 w-3.5" /> Override Mark
-                  </Button>
+                  {canOverride ? (
+                    <Button variant="outline" size="sm" onClick={() => void openOverride(row)}>
+                      <ShieldAlert className="h-3.5 w-3.5" /> Override Mark
+                    </Button>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">View only</span>
+                  )}
                 </td>
               </tr>
             ))}
@@ -371,7 +384,8 @@ export default function AdminMarksPage() {
 
       <p className="text-xs text-muted-foreground">Showing {sortedMarks.length} of {marks.length} mark rows</p>
 
-      {/* Override dialog */}
+      {/* Override dialog — Primary Admin only */}
+      {canOverride && (
       <Dialog open={Boolean(overrideTarget)} onOpenChange={(open) => !open && setOverrideTarget(null)}>
         <DialogContent className="max-w-4xl">
           <DialogHeader>
@@ -486,6 +500,7 @@ export default function AdminMarksPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      )}
     </div>
   );
 }
