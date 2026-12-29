@@ -30,6 +30,7 @@ import type { AdminAnalytics } from "@/app/admin/_shared";
 const quickLinks = [
   { href: "/admin/users", label: "Manage Users", description: "Create accounts, reset passwords, import CSV", icon: Users },
   { href: "/admin/exams", label: "Exam Control", description: "Publish, lock and manage all exams", icon: ClipboardList },
+  { href: "/faculty/exams/new", label: "Create Exam", description: "Build and publish a new exam", icon: ClipboardList },
   { href: "/admin/marks", label: "Marks", description: "Review submitted scores", icon: ClipboardCheck },
   { href: "/admin/exports", label: "Download Center", description: "Export marks as CSV, Excel or PDF", icon: Download },
   { href: "/admin/analytics", label: "Institution Analytics", description: "Trends, grades and class comparison", icon: BarChart3 },

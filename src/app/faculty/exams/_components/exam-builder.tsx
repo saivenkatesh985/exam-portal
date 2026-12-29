@@ -470,7 +470,7 @@ export function ExamBuilder({ examId }: { examId?: string }) {
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="classId">Assign Branch &amp; Section (Assigned only)</Label>
+                    <Label htmlFor="classId">Assign Branch &amp; Section</Label>
                     <Select id="classId" {...form.register("classId")}>
                       <option value="">All students (no branch/section)</option>
                       {classes.map((cls) => (

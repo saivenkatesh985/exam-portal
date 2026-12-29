@@ -34,7 +34,10 @@ export async function assertExamManageable(examId: string, actor: AuthUser) {
   if (actor.role === "STUDENT") throw new HttpError(403, "Students cannot manage exams");
   const exam = await prisma.exam.findUnique({ where: { id: examId } });
   if (!exam) throw new HttpError(404, "Exam not found");
-  if (actor.role === "ADMIN") return exam;
+  if (actor.role === "ADMIN") {
+    await requireSuperiorAdmin(actor, "MANAGE_EXAM");
+    return exam;
+  }
   const classIds = await getInstructorClassIds(actor.id);
   const owns = exam.createdById === actor.id || (!!exam.classId && classIds.includes(exam.classId));
   if (!owns) throw new HttpError(403, "You can only manage your own exams");
@@ -169,6 +172,8 @@ export async function getExamDetail(examId: string, actor: AuthUser, includeQues
 
 export async function createExam(input: CreateExamInput, actor: AuthUser) {
   if (actor.role === "STUDENT") throw new HttpError(403, "Students cannot create exams");
+  // Only the Primary Admin may create exams from an Admin account; Co-Admins are excluded.
+  if (actor.role === "ADMIN") await requireSuperiorAdmin(actor, "CREATE_EXAM");
   if (input.classId && actor.role === "FACULTY") {
     const classIds = await getInstructorClassIds(actor.id);
     if (!classIds.includes(input.classId)) throw new HttpError(403, "You are not an instructor of this class");
