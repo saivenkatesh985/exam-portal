@@ -141,6 +141,13 @@ export function AppShell({
           </div>
         </div>
         <div className="space-y-2">
+          {(user.role === "STUDENT" || user.role === "FACULTY") && (
+            <Link href="/profile" onClick={() => setOpen(false)} className="block">
+              <Button variant="ghost" size="sm" className="w-full justify-start text-slate-300 hover:bg-slate-800 hover:text-white">
+                <ShieldCheck className="h-3.5 w-3.5" /> Profile &amp; Security
+              </Button>
+            </Link>
+          )}
           <Link href="/change-password" onClick={() => setOpen(false)} className="block">
             <Button variant="ghost" size="sm" className="w-full justify-start text-slate-300 hover:bg-slate-800 hover:text-white">
               <KeyRound className="h-3.5 w-3.5" /> Change Password

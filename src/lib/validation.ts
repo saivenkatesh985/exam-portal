@@ -340,6 +340,23 @@ export const exportQuerySchema = reportFiltersSchema.extend({
   fields: z.string().max(500).optional(),
 });
 
+export const totpSetupVerifySchema = z.object({
+  secret: z.string().trim().min(16, "Invalid setup key").max(128),
+  code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from your Authenticator App"),
+});
+
+export const totpResetSchema = z
+  .object({
+    identifier: z.string().trim().min(1, "Email or Roll No is required").max(160),
+    code: z.string().trim().min(6, "Authenticator code or recovery code is required").max(64),
+    newPassword: z.string().min(6, "New password must be at least 6 characters").max(128),
+    confirmPassword: z.string().min(6, "Confirm your new password").max(128),
+  })
+  .refine((v) => v.newPassword === v.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
 export const auditActionSchema = z.enum([
   "MARK_OVERRIDE",
   "RESULT_PUBLISH",

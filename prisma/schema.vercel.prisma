@@ -29,6 +29,10 @@ model User {
   rollNo             String?
   mustChangePassword Boolean  @default(false)
   isActive           Boolean  @default(true)
+  totpSecretEnc      String?  // AES-256-GCM encrypted TOTP secret (server-only)
+  totpEnabled        Boolean  @default(false)
+  totpLastStep       Int?     // Highest consumed 30s TOTP step (replay protection)
+  recoveryCodeHashes String?  // JSON array of SHA-256 hashed one-time recovery codes
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 

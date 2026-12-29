@@ -14,6 +14,11 @@ export async function middleware(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const session = token ? await verifySession(token) : null;
 
+  // Zero-email self-service reset must be reachable before sign-in.
+  if (pathname === "/api/auth/forgot-password/totp-reset") {
+    return NextResponse.next();
+  }
+
   if (pathname === "/login" || pathname === "/api/auth/login") {
     // Allow the login page to clear a stale JWT whose user no longer exists in the DB.
     const clearingStaleSession = pathname === "/login" && request.nextUrl.searchParams.get("stale") === "1";

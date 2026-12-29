@@ -313,6 +313,18 @@ export default function ChangePasswordPage() {
                   )}
                 </form>
               )}
+
+              {me && (me.user.role === "STUDENT" || me.user.role === "FACULTY") && (
+                <div className="rounded-lg border border-[#13294B]/15 bg-[#13294B]/5 p-3 text-xs text-mrdu-navy">
+                  <p className="font-semibold">Self-service password reset without email</p>
+                  <p className="mt-1 text-muted-foreground">
+                    Link an Authenticator App in your profile to reset your password with a 6-digit code or recovery code.
+                  </p>
+                  <Link href="/profile#authenticator" className="mt-2 inline-block font-semibold text-mrdu-coral hover:underline">
+                    Set up Authenticator App →
+                  </Link>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>

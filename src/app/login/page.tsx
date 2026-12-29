@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  CheckCircle2,
   Eye,
   EyeOff,
   GraduationCap,
-  HelpCircle,
   Loader2,
   LockKeyhole,
+  Smartphone,
   User2,
   X,
 } from "lucide-react";
@@ -51,6 +52,16 @@ export default function LoginPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [retryIn, setRetryIn] = React.useState(0);
   const [recoveryOpen, setRecoveryOpen] = React.useState(false);
+  const [resetIdentifier, setResetIdentifier] = React.useState("");
+  const [resetCode, setResetCode] = React.useState("");
+  const [resetNewPassword, setResetNewPassword] = React.useState("");
+  const [resetConfirm, setResetConfirm] = React.useState("");
+  const [showResetNew, setShowResetNew] = React.useState(false);
+  const [showResetConfirm, setShowResetConfirm] = React.useState(false);
+  const [resetSaving, setResetSaving] = React.useState(false);
+  const [resetError, setResetError] = React.useState<string | null>(null);
+  const [resetSuccess, setResetSuccess] = React.useState(false);
+  const resetLockRef = React.useRef(false);
 
   const form = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -69,6 +80,62 @@ export default function LoginPage() {
       });
     }
   }, [router]);
+
+  const openRecovery = () => {
+    setResetIdentifier("");
+    setResetCode("");
+    setResetNewPassword("");
+    setResetConfirm("");
+    setResetError(null);
+    setResetSuccess(false);
+    setRecoveryOpen(true);
+  };
+
+  async function submitTotpReset(e: React.FormEvent) {
+    e.preventDefault();
+    if (resetLockRef.current) return;
+    if (!resetIdentifier.trim() || !resetCode.trim() || !resetNewPassword || !resetConfirm) {
+      setResetError("Please complete all fields.");
+      return;
+    }
+    if (resetNewPassword.length < 6) {
+      setResetError("New password must be at least 6 characters.");
+      return;
+    }
+    if (resetNewPassword !== resetConfirm) {
+      setResetError("New password and confirmation do not match.");
+      return;
+    }
+    resetLockRef.current = true;
+    setResetSaving(true);
+    setResetError(null);
+    try {
+      await apiFetch("/api/auth/forgot-password/totp-reset", {
+        method: "POST",
+        body: JSON.stringify({
+          identifier: resetIdentifier.trim(),
+          code: resetCode.trim(),
+          newPassword: resetNewPassword,
+          confirmPassword: resetConfirm,
+        }),
+        silent: true,
+      });
+      setResetSuccess(true);
+      form.setValue("identifier", resetIdentifier.trim());
+      toast.success("Password reset successfully. Sign in with your new password.");
+    } catch (err) {
+      setResetError(
+        err instanceof ApiClientError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Unable to reset password right now."
+      );
+    } finally {
+      setResetSaving(false);
+      resetLockRef.current = false;
+    }
+  }
 
   React.useEffect(() => {
     if (retryIn <= 0) return;
@@ -218,7 +285,7 @@ export default function LoginPage() {
                   </label>
                   <button
                     type="button"
-                    onClick={() => setRecoveryOpen(true)}
+                    onClick={openRecovery}
                     className="text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     Forgot / Reset Password?
@@ -243,30 +310,135 @@ export default function LoginPage() {
       </main>
 
       <Dialog open={recoveryOpen} onOpenChange={setRecoveryOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <HelpCircle className="h-5 w-5 text-primary" /> Password Recovery
+            <DialogTitle className="flex items-center gap-2 text-mrdu-navy">
+              <Smartphone className="h-5 w-5 text-mrdu-coral" /> Forgot / Reset Password
             </DialogTitle>
-            <DialogDescription>How to regain access to your MRDU Exam Portal account.</DialogDescription>
+            <DialogDescription>
+              Students &amp; Faculty with a linked Authenticator App can reset their password without email.
+            </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 text-sm">
-            <div className="rounded-lg border p-3">
-              <p className="font-semibold text-mrdu-navy">Students &amp; Faculty</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Contact your Administrator or Co-Admin for a temporary password reset. Co-Admin resets require a single-use 6-digit code valid for 15 minutes, issued by the Primary Administrator. You will be asked to set a new password on next sign-in.
-              </p>
-            </div>
-            <div className="rounded-lg border p-3">
-              <p className="font-semibold text-mrdu-navy">Administrators</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Administrator password changes require server-side Admin Access Code verification. Contact the Primary Administrator for assistance.
-              </p>
-            </div>
+
+          <div aria-live="polite" role="alert">
+            {resetError && (
+              <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-800">
+                {resetError}
+              </div>
+            )}
+            {resetSuccess && (
+              <div className="mb-3 flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs text-emerald-900">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#4E8A44]" />
+                <span>Your password has been reset. Sign in with your new password.</span>
+              </div>
+            )}
           </div>
+
+          {!resetSuccess && (
+            <form onSubmit={submitTotpReset} className="space-y-3" noValidate>
+              <div className="space-y-1.5">
+                <Label htmlFor="reset-identifier">Email or Roll No</Label>
+                <div className="relative">
+                  <User2 className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="reset-identifier"
+                    className="h-10 pl-9"
+                    autoComplete="username"
+                    placeholder="e.g. 25EU05R0001 or your email"
+                    value={resetIdentifier}
+                    onChange={(e) => setResetIdentifier(e.target.value)}
+                    disabled={resetSaving}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="reset-code">6-Digit Authenticator Code (or Recovery Code)</Label>
+                <Input
+                  id="reset-code"
+                  className="h-10 font-mono tracking-wider"
+                  inputMode="text"
+                  autoComplete="one-time-code"
+                  placeholder="123456 or XXXX-XXXX"
+                  value={resetCode}
+                  onChange={(e) => setResetCode(e.target.value)}
+                  disabled={resetSaving}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="reset-new-password">New Password</Label>
+                <div className="relative">
+                  <LockKeyhole className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="reset-new-password"
+                    type={showResetNew ? "text" : "password"}
+                    className="h-10 pl-9 pr-11"
+                    autoComplete="new-password"
+                    placeholder="At least 6 characters"
+                    value={resetNewPassword}
+                    onChange={(e) => setResetNewPassword(e.target.value)}
+                    disabled={resetSaving}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowResetNew((s) => !s)}
+                    className="absolute right-2 top-2 rounded-md p-1.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label={showResetNew ? "Hide new password" : "Show new password"}
+                  >
+                    {showResetNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="reset-confirm-password">Confirm Password</Label>
+                <div className="relative">
+                  <LockKeyhole className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="reset-confirm-password"
+                    type={showResetConfirm ? "text" : "password"}
+                    className="h-10 pl-9 pr-11"
+                    autoComplete="new-password"
+                    placeholder="Re-enter your new password"
+                    value={resetConfirm}
+                    onChange={(e) => setResetConfirm(e.target.value)}
+                    disabled={resetSaving}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowResetConfirm((s) => !s)}
+                    className="absolute right-2 top-2 rounded-md p-1.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label={showResetConfirm ? "Hide confirmation" : "Show confirmation"}
+                  >
+                    {showResetConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <Button
+                type="submit"
+                className="h-10 w-full bg-mrdu-coral text-white hover:bg-[#D8462C]"
+                disabled={resetSaving}
+              >
+                {resetSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+                {resetSaving ? "Verifying & Resetting…" : "Verify & Reset Password"}
+              </Button>
+
+              <div className="rounded-lg border border-[#13294B]/15 bg-[#13294B]/5 p-3 text-[11px] leading-relaxed text-mrdu-navy">
+                <p>
+                  Haven&apos;t linked an Authenticator App or lost your phone? Contact your Admin or Co-Admin for a temporary reset.
+                </p>
+                <p className="mt-1 text-muted-foreground">
+                  Co-Admin resets require a single-use 6-digit code valid for 15 minutes, issued by the Primary Administrator. Administrator password changes require server-side Admin Access Code verification.
+                </p>
+              </div>
+            </form>
+          )}
+
           <DialogFooter>
             <Button variant="outline" onClick={() => setRecoveryOpen(false)}>
-              <X className="h-4 w-4" /> Close
+              <X className="h-4 w-4" /> {resetSuccess ? "Sign In" : "Close"}
             </Button>
           </DialogFooter>
         </DialogContent>
