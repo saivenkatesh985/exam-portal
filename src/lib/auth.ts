@@ -20,6 +20,7 @@ export interface AuthUser {
   rollNo: string | null;
   mustChangePassword: boolean;
   isActive: boolean;
+  totpEnabled: boolean;
 }
 
 export async function hashPassword(password: string): Promise<string> {
@@ -71,6 +72,7 @@ export async function getSessionUser(): Promise<AuthUser | null> {
       rollNo: true,
       mustChangePassword: true,
       isActive: true,
+      totpEnabled: true,
     },
   });
   if (!user || !user.isActive || user.role !== payload.role) return null;

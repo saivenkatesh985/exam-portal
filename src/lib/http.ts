@@ -54,10 +54,28 @@ type GuardedHandler<TContext = RouteContext> = (
 ) => Promise<Response>;
 
 /** Wraps a route handler with authentication, optional role check, and consistent error handling. */
+/** Endpoints reachable while Student/Faculty still need to complete mandatory TOTP enrollment. */
+const TOTP_SETUP_ALLOWLIST = new Set([
+  "/api/auth/totp/setup",
+  "/api/auth/totp/verify-setup",
+  "/api/auth/totp/status",
+  "/api/auth/me",
+  "/api/auth/logout",
+  "/api/auth/change-password",
+]);
+
 export function withAuth<TContext = RouteContext>(roles: Role[] | undefined, handler: GuardedHandler<TContext>) {
   return async (request: Request, context: TContext): Promise<Response> => {
     try {
       const user = await requireUser(roles);
+      const pathname = new URL(request.url).pathname;
+      if (
+        (user.role === "STUDENT" || user.role === "FACULTY") &&
+        !user.totpEnabled &&
+        !TOTP_SETUP_ALLOWLIST.has(pathname)
+      ) {
+        throw new HttpError(403, "Authenticator App setup is required before using the portal");
+      }
       return await handler(request, context, user);
     } catch (error) {
       return jsonError(error);

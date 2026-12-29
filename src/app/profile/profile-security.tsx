@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { KeyRound, User2 } from "lucide-react";
+import { KeyRound, ShieldAlert, User2 } from "lucide-react";
 import type { AuthUser } from "@/lib/auth";
 import { PageHeader } from "@/components/shared";
 import { Button } from "@/components/ui/button";
@@ -64,7 +64,19 @@ export function ProfileSecurity({ user }: { user: AuthUser }) {
         </CardContent>
       </Card>
 
-      <TotpEnrollmentCard />
+      {!user.totpEnabled && (
+        <div role="alert" className="flex items-start gap-2.5 rounded-lg border border-[#F05336]/40 bg-[#F05336]/5 p-4 text-xs text-mrdu-navy">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-mrdu-coral" />
+          <p>
+            <strong>Authenticator App setup is required.</strong> Link Google Authenticator, Microsoft Authenticator, or any TOTP app below before you can access your exams, results, or dashboard.
+          </p>
+        </div>
+      )}
+
+      <TotpEnrollmentCard
+        required={!user.totpEnabled}
+        homeHref={user.role === "STUDENT" ? "/student/dashboard" : "/faculty/dashboard"}
+      />
 
       <Card>
         <CardHeader>

@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { setSessionCookie, signSession, verifyPassword } from "@/lib/auth";
 import { loginSchema } from "@/lib/validation";
 import { HttpError, jsonError, parseJson } from "@/lib/http";
-import { HOME_BY_ROLE } from "@/lib/rbac";
+import { postAuthRedirect } from "@/lib/rbac";
 
 export async function POST(request: Request) {
   try {
@@ -40,11 +40,11 @@ export async function POST(request: Request) {
         semester: user.semester,
         rollNo: user.rollNo,
         mustChangePassword: user.mustChangePassword,
+        totpEnabled: user.totpEnabled,
       },
       mustChangePassword: user.mustChangePassword,
-      redirectTo: user.mustChangePassword
-        ? "/change-password"
-        : HOME_BY_ROLE[user.role as keyof typeof HOME_BY_ROLE],
+      requiresTotpSetup: (user.role === "STUDENT" || user.role === "FACULTY") && !user.totpEnabled,
+      redirectTo: user.mustChangePassword ? "/change-password" : postAuthRedirect(user as { role: "ADMIN" | "FACULTY" | "STUDENT"; totpEnabled: boolean }),
     });
   } catch (error) {
     return jsonError(error);

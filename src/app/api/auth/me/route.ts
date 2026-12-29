@@ -2,13 +2,13 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { jsonError, parseJson, withAuth } from "@/lib/http";
-import { HOME_BY_ROLE } from "@/lib/rbac";
+import { postAuthRedirect } from "@/lib/rbac";
 import { updateProfileSchema } from "@/lib/validation";
 
 export async function GET() {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
-  return NextResponse.json({ user, redirectTo: HOME_BY_ROLE[user.role] });
+  return NextResponse.json({ user, redirectTo: postAuthRedirect(user) });
 }
 
 export const PATCH = withAuth(undefined, async (request, _ctx, actor) => {

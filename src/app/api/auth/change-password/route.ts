@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth";
 import { HttpError, parseJson, withAuth } from "@/lib/http";
-import { HOME_BY_ROLE } from "@/lib/rbac";
+import { postAuthRedirect } from "@/lib/rbac";
 import { changePasswordSchema } from "@/lib/validation";
 import { logAudit } from "@/services/audit.service";
 
@@ -10,7 +10,7 @@ export const POST = withAuth(undefined, async (request, _ctx, actor) => {
   const input = await parseJson(request, changePasswordSchema);
   const record = await prisma.user.findUnique({
     where: { id: actor.id },
-    select: { id: true, passwordHash: true, role: true },
+    select: { id: true, passwordHash: true, role: true, totpEnabled: true },
   });
   if (!record) throw new HttpError(404, "User account not found");
 
@@ -40,6 +40,6 @@ export const POST = withAuth(undefined, async (request, _ctx, actor) => {
 
   return NextResponse.json({
     ok: true,
-    redirectTo: HOME_BY_ROLE[actor.role],
+    redirectTo: postAuthRedirect({ role: actor.role, totpEnabled: record.totpEnabled }),
   });
 });

@@ -7,6 +7,17 @@ export const HOME_BY_ROLE: Record<Role, string> = {
   STUDENT: "/student/dashboard",
 };
 
+/** Authenticator App enrollment is mandatory for Student and Faculty accounts. */
+export function requiresTotpSetup(user: { role: string; totpEnabled?: boolean } | null | undefined): boolean {
+  return Boolean(
+    user && (user.role === "STUDENT" || user.role === "FACULTY") && !user.totpEnabled
+  );
+}
+
+export function postAuthRedirect(user: { role: Role; totpEnabled?: boolean }): string {
+  return requiresTotpSetup(user) ? "/profile?setup=totp" : HOME_BY_ROLE[user.role];
+}
+
 export function hasRole(user: AuthUser | null, roles: Role[]): boolean {
   return !!user && roles.includes(user.role);
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Check, CheckCircle2, Copy, KeyRound, Loader2, ShieldAlert, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch, ApiClientError } from "@/lib/api";
@@ -30,7 +31,7 @@ async function copyText(value: string, label: string) {
 }
 
 /** Student/Faculty self-service Authenticator App (TOTP) enrollment. Never requests fullscreen. */
-export function TotpEnrollmentCard() {
+export function TotpEnrollmentCard({ required = false, homeHref = "/" }: { required?: boolean; homeHref?: string }) {
   const [status, setStatus] = React.useState<StatusResponse | null>(null);
   const [loadingStatus, setLoadingStatus] = React.useState(true);
   const [setup, setSetup] = React.useState<SetupResponse | null>(null);
@@ -113,7 +114,7 @@ export function TotpEnrollmentCard() {
           {loadingStatus ? null : status?.enabled ? (
             <Badge variant="success">Enabled</Badge>
           ) : (
-            <Badge variant="warning">Not linked</Badge>
+            <Badge variant="warning">{required ? "Setup Required" : "Not linked"}</Badge>
           )}
         </div>
         <CardDescription>
@@ -154,6 +155,13 @@ export function TotpEnrollmentCard() {
                 </code>
               ))}
             </div>
+            {required && (
+              <Link href={homeHref}>
+                <Button type="button" className="bg-mrdu-coral text-white hover:bg-[#D8462C]">
+                  <CheckCircle2 className="h-4 w-4" /> Continue to Dashboard
+                </Button>
+              </Link>
+            )}
           </div>
         )}
 

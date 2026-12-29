@@ -151,12 +151,18 @@ export default function LoginPage() {
     try {
       const identifier = values.identifier.trim();
       const normalized = identifier.includes("@") ? identifier.toLowerCase() : identifier;
-      const data = await apiFetch<{ redirectTo: string; mustChangePassword?: boolean }>("/api/auth/login", {
+      const data = await apiFetch<{ redirectTo: string; mustChangePassword?: boolean; requiresTotpSetup?: boolean }>("/api/auth/login", {
         method: "POST",
         body: JSON.stringify({ identifier: normalized, password: values.password, remember: values.remember }),
         silent: true,
       });
-      toast.success(data.mustChangePassword ? "Please set a new password to continue" : "Signed in successfully");
+      toast.success(
+        data.mustChangePassword
+          ? "Please set a new password to continue"
+          : data.requiresTotpSetup
+            ? "Please set up your Authenticator App to continue"
+            : "Signed in successfully"
+      );
       const next = query?.get("next") ?? null;
       const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
       if (data.mustChangePassword) {
