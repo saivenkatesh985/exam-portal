@@ -202,6 +202,7 @@ export default function StudentDashboardPage() {
       });
 
       const targetId = startTarget.id;
+      window.dispatchEvent(new CustomEvent("mrdu:exam-started", { detail: { examId: targetId } }));
       setStartTarget(null);
       router.push(`/student/exams/${targetId}/take`);
     } catch (err) {

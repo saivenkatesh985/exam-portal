@@ -47,8 +47,11 @@ export function AppShell({
   const [open, setOpen] = React.useState(false);
   const [loggingOut, setLoggingOut] = React.useState(false);
   const [profile, setProfile] = React.useState<ProfileDetails | null>(null);
+  const [activeExamId, setActiveExamId] = React.useState<string | null>(null);
   const isCoAdmin = user.adminLevel === "CO_ADMIN";
   const visibleNav = isCoAdmin ? nav.filter((item) => !item.adminOnly) : nav;
+  // While a Student has an IN_PROGRESS exam, hide the sidebar and Sign out and lock them in the exam.
+  const examLockActive = user.role === "STUDENT" && Boolean(activeExamId);
 
   React.useEffect(() => {
     let active = true;
@@ -65,7 +68,33 @@ export function AppShell({
     };
   }, []);
 
+  React.useEffect(() => {
+    if (user.role !== "STUDENT") return;
+    let active = true;
+    const onExamStarted = (event: Event) => {
+      const examId = (event as CustomEvent<{ examId?: string }>).detail?.examId;
+      if (active && examId) setActiveExamId(examId);
+    };
+    window.addEventListener("mrdu:exam-started", onExamStarted);
+    void apiFetch<{ activeExamId: string | null }>("/api/student/exam-session", { silent: true })
+      .then((res) => {
+        if (active) setActiveExamId(res.activeExamId);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      window.removeEventListener("mrdu:exam-started", onExamStarted);
+    };
+  }, [user.role, pathname]);
+
+  React.useEffect(() => {
+    if (!examLockActive || !activeExamId) return;
+    const takePath = `/student/exams/${activeExamId}/take`;
+    if (pathname !== takePath) router.replace(takePath);
+  }, [examLockActive, activeExamId, pathname, router]);
+
   async function logout() {
+    if (examLockActive) return;
     setLoggingOut(true);
     try {
       await fetch("/api/auth/logout", { method: "POST" });
@@ -163,8 +192,8 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen">
-      <aside className="hidden w-60 shrink-0 lg:block print:hidden">{sidebar}</aside>
-      {open && (
+      {!examLockActive && <aside className="hidden w-60 shrink-0 lg:block print:hidden">{sidebar}</aside>}
+      {!examLockActive && open && (
         <div className="fixed inset-0 z-50 lg:hidden print:hidden">
           <div className="absolute inset-0 bg-slate-950/60" onClick={() => setOpen(false)} />
           <div className="relative h-full w-64">
@@ -191,26 +220,30 @@ export function AppShell({
               {user.name}
             </span>
             <ThemeSwitcher compact />
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={logout}
-              disabled={loggingOut}
-              aria-label="Sign out"
-              title="Sign out"
-            >
-              <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">{loggingOut ? "Signing out…" : "Sign out"}</span>
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="lg:hidden"
-              onClick={() => setOpen(true)}
-              aria-label="Open menu"
-            >
-              <Menu className="h-5 w-5" />
-            </Button>
+            {!examLockActive && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={logout}
+                  disabled={loggingOut}
+                  aria-label="Sign out"
+                  title="Sign out"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span className="hidden sm:inline">{loggingOut ? "Signing out…" : "Sign out"}</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="lg:hidden"
+                  onClick={() => setOpen(true)}
+                  aria-label="Open menu"
+                >
+                  <Menu className="h-5 w-5" />
+                </Button>
+              </>
+            )}
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-6 lg:p-8 print:max-w-none print:p-0">{children}</main>
