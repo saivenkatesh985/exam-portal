@@ -1092,23 +1092,23 @@ export default function TakeExamPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isTakeRoute, data?.attempt.status, submitting, autoSubmittedInfo, isFullscreen]);
 
-  // Browser gesture fallback: if the automatic request was blocked, the first
-  // interaction inside the exam enters fullscreen automatically.
+  // Browser gesture fallback: keep retrying on user interaction until fullscreen is active
+  // (browsers block programmatic requestFullscreen without a user gesture).
   React.useEffect(() => {
-    if (!isTakeRoute || isFullscreen || document.fullscreenElement) return;
-    const onFirstGesture = () => {
+    if (!isTakeRoute) return;
+    const onGesture = () => {
       if (activeRef.current && !document.fullscreenElement) void enterFullscreen(true);
-      window.removeEventListener("pointerdown", onFirstGesture, true);
-      window.removeEventListener("keydown", onFirstGesture, true);
     };
-    window.addEventListener("pointerdown", onFirstGesture, true);
-    window.addEventListener("keydown", onFirstGesture, true);
+    window.addEventListener("pointerdown", onGesture, true);
+    window.addEventListener("keydown", onGesture, true);
+    window.addEventListener("click", onGesture, true);
     return () => {
-      window.removeEventListener("pointerdown", onFirstGesture, true);
-      window.removeEventListener("keydown", onFirstGesture, true);
+      window.removeEventListener("pointerdown", onGesture, true);
+      window.removeEventListener("keydown", onGesture, true);
+      window.removeEventListener("click", onGesture, true);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isTakeRoute, isFullscreen]);
+  }, [isTakeRoute]);
 
   // Tab-switch / fullscreen-exit integrity tracking and connectivity handlers.
   React.useEffect(() => {
@@ -1454,7 +1454,7 @@ export default function TakeExamPage() {
               {exitedFullscreen ? (
                 <><strong>Full-screen mode exited.</strong> Exiting full screen is recorded. Please return to full-screen mode.</>
               ) : (
-                <><strong>Full-screen exam mode is required.</strong> It activates automatically when your exam starts; if your browser blocks it, click anywhere or use the button below.</>
+                <><strong>Full-screen exam mode is required.</strong> It should activate automatically; if your browser blocked it, click anywhere on this page or press any key to enter full screen.</>
               )}
             </p>
           </div>

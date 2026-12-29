@@ -177,8 +177,9 @@ export default function StudentDashboardPage() {
     }
 
     // Request fullscreen within this click's user activation so the exam take page opens fullscreen automatically.
+    let fullscreenReady: Promise<void> | null = null;
     if (typeof document !== "undefined" && !document.fullscreenElement && document.documentElement?.requestFullscreen) {
-      void document.documentElement.requestFullscreen().catch(() => {});
+      fullscreenReady = document.documentElement.requestFullscreen().catch(() => {});
     }
 
     setStarting(true);
@@ -201,6 +202,9 @@ export default function StudentDashboardPage() {
         body: JSON.stringify({ accessKey: accessKey.trim() || null }),
       });
 
+      if (fullscreenReady) {
+        await Promise.race([fullscreenReady, new Promise((resolve) => setTimeout(resolve, 500))]);
+      }
       const targetId = startTarget.id;
       window.dispatchEvent(new CustomEvent("mrdu:exam-started", { detail: { examId: targetId } }));
       setStartTarget(null);
