@@ -340,6 +340,7 @@ export default function TakeExamPage() {
   const activeRef = React.useRef<boolean>(false);
   const mountedRef = React.useRef<boolean>(false);
   const wasFullscreenInThisPageRef = React.useRef<boolean>(false);
+  const autoFullscreenAttemptedRef = React.useRef<boolean>(false);
   const suppressExitRef = React.useRef<boolean>(false);
   const autoSubmittedRef = React.useRef<boolean>(false);
   const submittingRef = React.useRef<boolean>(false);
@@ -916,10 +917,16 @@ export default function TakeExamPage() {
     }
   }
 
-  async function enterFullscreen() {
-    // Only an explicit user action while the attempt is IN_PROGRESS may request fullscreen.
+  async function enterFullscreen(silent = false) {
+    // Only while the attempt is IN_PROGRESS may request fullscreen.
     if (dataRef.current?.attempt.status !== "IN_PROGRESS" || !activeRef.current) return;
     if (typeof document === "undefined" || !document.documentElement.requestFullscreen) return;
+    if (document.fullscreenElement) {
+      wasFullscreenInThisPageRef.current = true;
+      setIsFullscreen(true);
+      setExitedFullscreen(false);
+      return;
+    }
     try {
       await document.documentElement.requestFullscreen();
       wasFullscreenInThisPageRef.current = true;
@@ -927,7 +934,9 @@ export default function TakeExamPage() {
       setIsFullscreen(true);
       setExitedFullscreen(false);
     } catch {
-      toast.warning("Your browser blocked full-screen mode. Please allow full screen for exam integrity.");
+      if (!silent) {
+        toast.warning("Your browser blocked full-screen mode. Please allow full screen for exam integrity.");
+      }
     }
   }
 
@@ -1072,6 +1081,34 @@ export default function TakeExamPage() {
       activeRef.current = false;
     };
   }, [isTakeRoute, data?.attempt.status, submitting, autoSubmittedInfo]);
+
+  // Automatically enter fullscreen when the attempt becomes active (works when user
+  // activation carries over from the "Start / Resume Exam" click, or when already fullscreen).
+  React.useEffect(() => {
+    if (!activeRef.current || isFullscreen || document.fullscreenElement) return;
+    if (autoFullscreenAttemptedRef.current) return;
+    autoFullscreenAttemptedRef.current = true;
+    void enterFullscreen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isTakeRoute, data?.attempt.status, submitting, autoSubmittedInfo, isFullscreen]);
+
+  // Browser gesture fallback: if the automatic request was blocked, the first
+  // interaction inside the exam enters fullscreen automatically.
+  React.useEffect(() => {
+    if (!isTakeRoute || isFullscreen || document.fullscreenElement) return;
+    const onFirstGesture = () => {
+      if (activeRef.current && !document.fullscreenElement) void enterFullscreen(true);
+      window.removeEventListener("pointerdown", onFirstGesture, true);
+      window.removeEventListener("keydown", onFirstGesture, true);
+    };
+    window.addEventListener("pointerdown", onFirstGesture, true);
+    window.addEventListener("keydown", onFirstGesture, true);
+    return () => {
+      window.removeEventListener("pointerdown", onFirstGesture, true);
+      window.removeEventListener("keydown", onFirstGesture, true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isTakeRoute, isFullscreen]);
 
   // Tab-switch / fullscreen-exit integrity tracking and connectivity handlers.
   React.useEffect(() => {
@@ -1417,7 +1454,7 @@ export default function TakeExamPage() {
               {exitedFullscreen ? (
                 <><strong>Full-screen mode exited.</strong> Exiting full screen is recorded. Please return to full-screen mode.</>
               ) : (
-                <><strong>Full-screen exam mode available.</strong> Enter full-screen mode using the button for a distraction-free exam.</>
+                <><strong>Full-screen exam mode is required.</strong> It activates automatically when your exam starts; if your browser blocks it, click anywhere or use the button below.</>
               )}
             </p>
           </div>

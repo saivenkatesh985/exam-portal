@@ -176,6 +176,11 @@ export default function StudentDashboardPage() {
       return;
     }
 
+    // Request fullscreen within this click's user activation so the exam take page opens fullscreen automatically.
+    if (typeof document !== "undefined" && !document.fullscreenElement && document.documentElement?.requestFullscreen) {
+      void document.documentElement.requestFullscreen().catch(() => {});
+    }
+
     setStarting(true);
     try {
       const updated = await apiFetch<{ user: StudentProfile }>("/api/auth/me", {
