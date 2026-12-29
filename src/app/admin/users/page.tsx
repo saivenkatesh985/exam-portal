@@ -52,7 +52,7 @@ const userSchema = z
   .object({
     name: z.string().trim().min(2, "Name must be at least 2 characters").max(120),
     email: z.string().trim().email("Enter a valid email address").toLowerCase(),
-    password: z.string().max(128).optional(),
+    password: z.string().optional(),
     role: z.enum(["ADMIN", "CO_ADMIN", "FACULTY", "STUDENT"]),
     adminAccessCode: z.string().max(128).optional(),
     accessCode: z.string().max(20).optional(),
@@ -63,22 +63,13 @@ const userSchema = z
     rollNo: z.string().max(60).optional(),
     mustChangePassword: z.boolean().optional(),
     classIds: z.array(z.string()),
-  })
-  .superRefine((values, ctx) => {
-    if (values.password && values.password.length < 6) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["password"],
-        message: "Password must be at least 6 characters",
-      });
-    }
   });
 
 type UserFormValues = z.infer<typeof userSchema>;
 
 const passwordSchema = z
   .object({
-    password: z.string().min(6, "Password must be at least 6 characters").max(128),
+    password: z.string().min(1, "Temporary password is required"),
     confirm: z.string(),
     adminAccessCode: z.string().max(128).optional(),
     accessCode: z.string().max(20).optional(),
@@ -424,8 +415,8 @@ export default function AdminUsersPage() {
     const section = apiRole === "ADMIN" ? null : values.section?.trim() || null;
     const classIds = apiRole === "ADMIN" ? [] : values.classIds;
 
-    if (!editing && tempPassword.length < 6) {
-      form.setError("password", { message: "Password must be at least 6 characters" });
+    if (!editing && !tempPassword) {
+      form.setError("password", { message: "Temporary password is required" });
       return;
     }
     if (needsCoAdminAccessCode && !/^\d{6}$/.test(values.accessCode?.trim() || "")) {
@@ -624,8 +615,8 @@ export default function AdminUsersPage() {
 
   const submitBulkTempPassword = async () => {
     if (bulkPwLockRef.current) return;
-    if (bulkPwValue.length < 6) {
-      setBulkPwError("Temporary password must be at least 6 characters.");
+    if (!bulkPwValue) {
+      setBulkPwError("Temporary password is required.");
       return;
     }
     if (bulkPwValue !== bulkPwConfirm) {
@@ -1329,7 +1320,7 @@ export default function AdminUsersPage() {
                     type="password"
                     autoComplete="new-password"
                     {...form.register("password")}
-                    placeholder="Min. 6 characters"
+                    placeholder="Any temporary password"
                   />
                   {form.formState.errors.password && (
                     <p className="text-xs text-rose-600">{form.formState.errors.password.message}</p>
@@ -1656,7 +1647,7 @@ export default function AdminUsersPage() {
                 autoComplete="new-password"
                 value={bulkPwValue}
                 onChange={(e) => setBulkPwValue(e.target.value)}
-                placeholder="Min. 6 characters"
+                placeholder="Any temporary password"
                 disabled={bulkPwSaving}
               />
             </div>
@@ -1695,7 +1686,7 @@ export default function AdminUsersPage() {
           <DialogFooter>
             <Button variant="outline" disabled={bulkPwSaving} onClick={() => setBulkPwOpen(false)}>Cancel</Button>
             <Button
-              disabled={bulkPwSaving || bulkPwValue.length < 6 || bulkPwValue !== bulkPwConfirm || !bulkPwMasterKey.trim()}
+              disabled={bulkPwSaving || !bulkPwValue || bulkPwValue !== bulkPwConfirm || !bulkPwMasterKey.trim()}
               onClick={() => void submitBulkTempPassword()}
             >
               {bulkPwSaving ? "Applying…" : "Set Temporary Password for Group"}
@@ -2058,7 +2049,6 @@ function validateCsvRows(rows: ImportCsvRow[]): {
     const line = index + 2;
     if (row.name.trim().length < 2) problems.push("Name must be at least 2 characters");
     if (!emailRegex.test(row.email)) problems.push("Invalid email address");
-    if (row.password && row.password.length < 6) problems.push("Password too short");
     if (row.role && !["ADMIN", "FACULTY", "STUDENT"].includes(row.role)) {
       problems.push(`Invalid role "${row.role}"`);
     }

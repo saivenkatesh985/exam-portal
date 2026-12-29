@@ -47,7 +47,7 @@ export const loginSchema = z.object({
 export const createUserSchema = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().toLowerCase(),
-  password: z.string().min(6, "Password must be at least 6 characters").max(128),
+  password: z.string().min(1, "Password is required"),
   role: roleSchema,
   adminLevel: z.enum(["SUPER_ADMIN", "CO_ADMIN"]).optional().nullable(),
   adminTier: z.enum(["SUPER_ADMIN", "CO_ADMIN"]).optional().nullable(),
@@ -84,7 +84,7 @@ export const updateUserSchema = z.object({
   facultyId: z.string().trim().max(60).optional().nullable(),
   mustChangePassword: z.boolean().optional(),
   isActive: z.boolean().optional(),
-  password: z.union([z.literal(""), z.string().min(6).max(128)]).optional().nullable(),
+  password: z.union([z.literal(""), z.string().min(1)]).optional().nullable(),
   classIds: z.array(z.string()).optional(),
 });
 
@@ -110,7 +110,7 @@ export const changePasswordSchema = z
 
 export const bulkTempPasswordSchema = z.object({
   group: z.enum(["STUDENT", "FACULTY", "CO_ADMIN"]),
-  password: z.string().min(6, "Temporary password must be at least 6 characters").max(128),
+  password: z.string().min(1, "Temporary password is required"),
   adminAccessCode: z.string().trim().min(1, "Admin Master Key is required").max(128),
 });
 
@@ -121,7 +121,7 @@ export const importUsersSchema = z.object({
       z.object({
         name: z.string().trim().min(1),
         email: z.string().trim().email().toLowerCase(),
-        password: z.string().min(6).optional(),
+        password: z.string().min(1).optional(),
         role: roleSchema.default("STUDENT"),
         classCode: z.string().trim().optional(),
         studentClass: z.string().trim().max(80).optional(),

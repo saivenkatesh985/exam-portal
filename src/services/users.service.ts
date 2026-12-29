@@ -402,7 +402,6 @@ export async function importUsers(input: ImportUsersInput, actor: AuthUser) {
     const classId = r.classCode ? classByCode.get(r.classCode.toUpperCase()) : undefined;
     if (r.classCode && !classId) problems.push(`Unknown class code "${r.classCode}"`);
     const password = r.password || "Welcome@123";
-    if (password.length < 6) problems.push("Password too short");
     if (problems.length) {
       errors.push({ row, email: r.email, error: problems.join("; ") });
     } else {

@@ -6,7 +6,7 @@ import { updateUser } from "@/services/users.service";
 type Ctx = { params: Promise<{ id: string }> };
 
 const schema = z.object({
-  password: z.string().min(6).max(128),
+  password: z.string().min(1, "Temporary password is required"),
   adminAccessCode: z.string().trim().max(128).optional().nullable(),
   accessCode: z.string().trim().max(20).optional().nullable(),
 });
