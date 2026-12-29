@@ -176,8 +176,8 @@ export function AppShell({
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between border-b bg-white px-4 lg:hidden print:hidden">
-          <div className="flex items-center gap-2 font-semibold">
+        <header className="flex h-14 items-center justify-between gap-3 border-b bg-white px-4 print:hidden">
+          <div className="flex min-w-0 items-center gap-2 font-semibold lg:hidden">
             <GraduationCap className="h-5 w-5 shrink-0 text-blue-600" />
             <span className="truncate text-sm">MRDU Exam Portal</span>
             {isCoAdmin && (
@@ -186,9 +186,29 @@ export function AppShell({
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2">
+            <span className="hidden truncate text-xs text-muted-foreground sm:inline">
+              {user.name}
+            </span>
             <ThemeSwitcher compact />
-            <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Open menu">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={logout}
+              disabled={loggingOut}
+              aria-label="Sign out"
+              title="Sign out"
+            >
+              <LogOut className="h-4 w-4" />
+              <span className="hidden sm:inline">{loggingOut ? "Signing out…" : "Sign out"}</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="lg:hidden"
+              onClick={() => setOpen(true)}
+              aria-label="Open menu"
+            >
               <Menu className="h-5 w-5" />
             </Button>
           </div>
