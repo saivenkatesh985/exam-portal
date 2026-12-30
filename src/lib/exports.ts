@@ -148,8 +148,9 @@ export async function generateXlsx(
   ]);
   meta.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
   meta.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF13294B" } };
-  if (ctx?.logoDataUrl?.startsWith("data:image/png;base64,")) {
-    const imageId = workbook.addImage({ base64: ctx.logoDataUrl, extension: "png" });
+  const xlsxLogo = ctx?.logoDataUrl?.match(/^data:image\/(png|jpeg);base64,(.+)$/);
+  if (xlsxLogo) {
+    const imageId = workbook.addImage({ base64: xlsxLogo[2], extension: xlsxLogo[1] as "png" | "jpeg" });
     meta.addImage(imageId, { tl: { col: 2, row: 0 }, ext: { width: 64, height: 67 } });
   }
   await meta.protect("mrdu-readonly", {} as never);
@@ -167,8 +168,9 @@ export function generatePdf(
   const { headers, values } = exportTable(rows, columns, ctx);
   const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
   doc.setProperties({ title, subject: "Read-only MRDU examination report", creator: "MRDU Exam Portal" });
-  const hasLogo = Boolean(ctx?.logoDataUrl?.startsWith("data:image/png;base64,"));
-  if (hasLogo) doc.addImage(ctx!.logoDataUrl!, "PNG", 40, 18, 28, 30);
+  const pdfLogo = ctx?.logoDataUrl?.match(/^data:image\/(png|jpeg);base64,(.+)$/);
+  const hasLogo = Boolean(pdfLogo);
+  if (pdfLogo) doc.addImage(pdfLogo[2], pdfLogo[1].toUpperCase(), 40, 18, 28, 30);
   doc.setFontSize(16);
   doc.text(title, hasLogo ? 76 : 40, 42);
   doc.setFontSize(9);

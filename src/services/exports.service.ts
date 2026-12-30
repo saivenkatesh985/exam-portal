@@ -44,10 +44,13 @@ export async function exportMarksheet(
     }))
     .digest("hex");
 
-  const logoPath = path.join(process.cwd(), "public", "images", "mrdu-logo.png");
-  const logoDataUrl = existsSync(logoPath)
-    ? `data:image/png;base64,${readFileSync(logoPath).toString("base64")}`
-    : undefined;
+  const pngPath = path.join(process.cwd(), "public", "images", "mrdu-logo.png");
+  const jpegPath = path.join(process.cwd(), "public", "images", "images.jpeg");
+  const logoDataUrl = existsSync(pngPath)
+    ? `data:image/png;base64,${readFileSync(pngPath).toString("base64")}`
+    : existsSync(jpegPath)
+      ? `data:image/jpeg;base64,${readFileSync(jpegPath).toString("base64")}`
+      : undefined;
 
   const ctx: ExportContext = {
     scoringMode,

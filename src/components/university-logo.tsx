@@ -3,13 +3,12 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-const PRIMARY_LOGO = "/images/mrdu-logo.png";
-const FALLBACK_LOGO = "/images/mrdu-logo.svg";
+const LOGO_SOURCES = ["/images/mrdu-logo.png", "/images/images.jpeg", "/images/mrdu-logo.svg"];
 
 const SIZES = {
-  sm: { width: 44, height: 46 },
-  md: { width: 64, height: 67 },
-  lg: { width: 96, height: 100 },
+  sm: { width: 48, height: 48 },
+  md: { width: 72, height: 72 },
+  lg: { width: 108, height: 108 },
 };
 
 /** MRDU institutional logo. Uses public/images/mrdu-logo.png when present, then the bundled SVG, then a monogram. */
@@ -23,12 +22,13 @@ export function UniversityLogo({
   /** compact hides the text below the monogram in the final fallback. */
   compact?: boolean;
 }) {
-  const [src, setSrc] = React.useState(PRIMARY_LOGO);
+  const [sourceIndex, setSourceIndex] = React.useState(0);
   const [failedAll, setFailedAll] = React.useState(false);
   const dims = typeof size === "object" ? size : SIZES[size];
+  const src = LOGO_SOURCES[sourceIndex];
 
   const onError = () => {
-    if (src === PRIMARY_LOGO) setSrc(FALLBACK_LOGO);
+    if (sourceIndex + 1 < LOGO_SOURCES.length) setSourceIndex(sourceIndex + 1);
     else setFailedAll(true);
   };
 
