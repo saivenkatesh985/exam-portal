@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { HttpError } from "@/lib/http";
 import { buildMarkRows, type MarksFilters } from "@/services/marks.service";
 import { logAudit } from "@/services/audit.service";
@@ -42,12 +44,18 @@ export async function exportMarksheet(
     }))
     .digest("hex");
 
+  const logoPath = path.join(process.cwd(), "public", "images", "mrdu-logo.png");
+  const logoDataUrl = existsSync(logoPath)
+    ? `data:image/png;base64,${readFileSync(logoPath).toString("base64")}`
+    : undefined;
+
   const ctx: ExportContext = {
     scoringMode,
     exportHash,
     exportedAtIst,
     columnOrder,
     examTitle: rows[0]?.examTitle,
+    logoDataUrl,
   };
 
   let data: Buffer;

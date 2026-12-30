@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  LogOut, Menu, GraduationCap, X, LayoutDashboard, Users, School, ClipboardList,
+  LogOut, Menu, X, LayoutDashboard, Users, School, ClipboardList,
   Award, Download, BarChart3, ShieldCheck, KeyRound,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -13,9 +13,10 @@ import { cn, initials } from "@/lib/utils";
 import type { AuthUser } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { ThemeSwitcher } from "@/components/theme-provider";
+import { UniversityLogo } from "@/components/university-logo";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  LayoutDashboard, Users, School, ClipboardList, Award, Download, BarChart3, ShieldCheck, GraduationCap,
+  LayoutDashboard, Users, School, ClipboardList, Award, Download, BarChart3, ShieldCheck,
 };
 
 export interface NavItem {
@@ -110,8 +111,8 @@ export function AppShell({
   const sidebar = (
     <div className="flex h-full flex-col bg-slate-900 text-slate-200">
       <div className="flex h-16 items-center gap-2.5 border-b border-slate-800 px-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white">
-          <GraduationCap className="h-5 w-5" />
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white p-0.5">
+          <UniversityLogo size="sm" compact className="rounded-md" />
         </div>
         <div className="min-w-0">
           <span className="block text-xs font-semibold uppercase tracking-wider text-blue-400">
@@ -207,7 +208,7 @@ export function AppShell({
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 items-center justify-between gap-3 border-b bg-white px-4 print:hidden">
           <div className="flex min-w-0 items-center gap-2 font-semibold lg:hidden">
-            <GraduationCap className="h-5 w-5 shrink-0 text-blue-600" />
+            <UniversityLogo size="sm" compact className="rounded-md" />
             <span className="truncate text-sm">MRDU Exam Portal</span>
             {isCoAdmin && (
               <span className="shrink-0 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">

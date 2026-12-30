@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420" role="img" aria-label="Malla Reddy (MR) Deemed to be University logo">
+  <rect width="400" height="420" fill="#FFFFFF"/>
+  <!-- Stars above the cap -->
+  <g fill="#F05336">
+    <polygon points="200,34 203,42 212,42 205,47 208,55 200,50 192,55 195,47 188,42 197,42"/>
+    <polygon points="164,48 167,55 175,55 169,60 171,67 164,63 157,67 159,60 153,55 161,55"/>
+    <polygon points="236,48 239,55 247,55 241,60 243,67 236,63 229,67 231,60 225,55 233,55"/>
+    <polygon points="143,72 146,78 152,78 147,82 149,88 143,85 137,88 139,82 134,78 140,78"/>
+    <polygon points="257,72 260,78 266,78 261,82 263,88 257,85 251,88 253,82 248,78 254,78"/>
+  </g>
+  <!-- Graduation cap -->
+  <g>
+    <polygon points="200,68 258,92 200,116 142,92" fill="#13294B"/>
+    <path d="M162,104 L162,126 Q200,140 238,126 L238,104 L200,119 Z" fill="#13294B"/>
+    <path d="M142,92 L142,120" stroke="#13294B" stroke-width="3" fill="none"/>
+    <circle cx="142" cy="123" r="4" fill="#F05336"/>
+  </g>
+  <!-- Laurel wreath (left & right mirrored) -->
+  <g fill="#4E8A44">
+    <g id="leaf-left">
+      <ellipse cx="96" cy="258" rx="8" ry="17" transform="rotate(-38 96 258)"/>
+      <ellipse cx="88" cy="230" rx="8" ry="17" transform="rotate(-48 88 230)"/>
+      <ellipse cx="84" cy="200" rx="8" ry="17" transform="rotate(-60 84 200)"/>
+      <ellipse cx="86" cy="170" rx="8" ry="17" transform="rotate(-72 86 170)"/>
+      <ellipse cx="94" cy="143" rx="8" ry="17" transform="rotate(-82 94 143)"/>
+      <ellipse cx="109" cy="120" rx="7" ry="15" transform="rotate(-95 109 120)"/>
+      <ellipse cx="110" cy="284" rx="8" ry="17" transform="rotate(-20 110 284)"/>
+      <ellipse cx="128" cy="306" rx="8" ry="17" transform="rotate(-4 128 306)"/>
+      <ellipse cx="150" cy="320" rx="8" ry="15" transform="rotate(14 150 320)"/>
+    </g>
+    <use href="#leaf-left" transform="translate(400,0) scale(-1,1)"/>
+  </g>
+  <!-- MR monogram -->
+  <g fill="#F05336">
+    <!-- M -->
+    <path d="M128,266 L128,148 Q128,138 138,138 Q148,138 148,148 L148,208 L178,148 Q184,138 194,142 Q202,146 199,157 L184,266 Q182,276 172,274 Q163,272 165,262 L172,202 L146,262 Q142,272 132,270 Q124,268 128,266 Z"/>
+    <!-- R -->
+    <path d="M210,266 L224,148 Q225,138 235,138 L264,138 Q288,138 290,160 Q292,180 272,192 L294,258 Q297,269 287,272 Q277,275 274,264 L254,202 L236,202 L228,262 Q226,273 216,271 Q207,269 210,266 Z M245,162 L240,184 L262,184 Q272,182 271,170 Q270,161 259,161 Z"/>
+  </g>
+  <!-- Institutional name -->
+  <text x="200" y="360" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="800" letter-spacing="-0.5" fill="#13294B">MALLA REDDY (MR)</text>
+  <text x="200" y="388" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" letter-spacing="0.4" fill="#13294B">(DEEMED TO BE UNIVERSITY)</text>
+</svg>
