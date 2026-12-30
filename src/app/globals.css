@@ -8,21 +8,21 @@
     --foreground: 222 47% 11%;
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
-    --primary: 221 83% 53%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 160 84% 39%;
+    --primary-foreground: 0 0% 100%;
     --secondary: 210 40% 96%;
     --secondary-foreground: 222 47% 11%;
     --muted: 210 40% 96%;
     --muted-foreground: 215 16% 47%;
-    --accent: 214 95% 93%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 210 40% 98%;
+    --accent: 152 81% 96%;
+    --accent-foreground: 160 84% 30%;
+    --destructive: 350 89% 60%;
+    --destructive-foreground: 0 0% 100%;
     --border: 214 32% 91%;
     --input: 214 32% 91%;
-    --ring: 221 83% 53%;
-    --radius: 0.65rem;
-    /* Malla Reddy (MR) Deemed to be University brand palette */
+    --ring: 160 84% 49%;
+    --radius: 0.75rem;
+    /* Malla Reddy (MR) Deemed to be University crest palette */
     --mrdu-coral: #F05336;
     --mrdu-navy: #13294B;
     --mrdu-laurel: #4E8A44;
@@ -31,31 +31,44 @@
   * {
     @apply border-border;
   }
+  html {
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-slate-800 antialiased;
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  ::selection,
+  body::selection,
+  body ::selection {
+    background-color: #10B981;
+    color: #FFFFFF;
+  }
+  h1, h2, h3, h4 {
+    @apply tracking-tight text-slate-900;
   }
 }
 
-/* Dark & high-contrast themes driven by data-theme on <html> */
+/* Dark & high-contrast themes driven by data-theme on <html> — stay emerald/slate */
 :root[data-theme="dark"] {
   --background: 222 47% 8%;
   --foreground: 210 40% 96%;
   --card: 222 40% 12%;
   --card-foreground: 210 40% 96%;
-  --primary: 217 91% 62%;
-  --primary-foreground: 222 47% 8%;
+  --primary: 160 84% 39%;
+  --primary-foreground: 0 0% 100%;
   --secondary: 217 33% 18%;
   --secondary-foreground: 210 40% 96%;
   --muted: 217 33% 18%;
   --muted-foreground: 215 20% 70%;
-  --accent: 217 33% 22%;
-  --accent-foreground: 210 40% 96%;
-  --destructive: 0 72% 58%;
-  --destructive-foreground: 210 40% 98%;
+  --accent: 160 40% 18%;
+  --accent-foreground: 152 81% 86%;
+  --destructive: 350 89% 60%;
+  --destructive-foreground: 0 0% 100%;
   --border: 217 33% 26%;
   --input: 217 33% 26%;
-  --ring: 217 91% 70%;
+  --ring: 160 84% 49%;
 }
 
 :root[data-theme="high-contrast"] {
@@ -63,7 +76,7 @@
   --foreground: 0 0% 0%;
   --card: 0 0% 100%;
   --card-foreground: 0 0% 0%;
-  --primary: 0 0% 0%;
+  --primary: 160 100% 25%;
   --primary-foreground: 0 0% 100%;
   --secondary: 0 0% 92%;
   --secondary-foreground: 0 0% 0%;
@@ -75,16 +88,16 @@
   --destructive-foreground: 0 0% 100%;
   --border: 0 0% 0%;
   --input: 0 0% 0%;
-  --ring: 0 0% 0%;
+  --ring: 160 100% 30%;
 }
 
 :root[data-theme="high-contrast"] * {
   border-width: 1.5px !important;
-  outline-color: #000 !important;
+  outline-color: #059669 !important;
 }
 
 :root[data-theme="high-contrast"] :focus-visible {
-  outline: 3px solid #000 !important;
+  outline: 3px solid #059669 !important;
   outline-offset: 2px !important;
 }
 
@@ -118,135 +131,41 @@
   background-color: hsl(var(--accent));
 }
 
-@layer base {
-  body {
-    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    color: #1E293B;
-    background-color: #F8FAFC;
-  }
-  ::selection {
-    background-color: #10B981;
-    color: #FFFFFF;
-  }
-  :focus-visible {
-    outline-color: #10B981;
-  }
-}
-
-/* Emerald academic design system — scoped to non-login surfaces so /login stays intact */
-.mrdu-app {
-  --background: 210 40% 98%;
-  --foreground: 222 47% 11%;
-  --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
-  --primary: 160 84% 39%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 210 40% 96%;
-  --secondary-foreground: 222 47% 11%;
-  --muted: 210 40% 96%;
-  --muted-foreground: 215 16% 47%;
-  --accent: 152 81% 96%;
-  --accent-foreground: 160 84% 30%;
-  --destructive: 350 89% 60%;
-  --border: 214 32% 91%;
-  --input: 214 32% 91%;
-  --ring: 160 84% 49%;
-  --radius: 1rem;
-  background-color: #F8FAFC;
-  color: #1E293B;
-}
-.mrdu-app h1,
-.mrdu-app h2,
-.mrdu-app h3,
-.mrdu-app h4 {
-  @apply font-extrabold tracking-tight text-slate-900;
-}
-.mrdu-app button,
-.mrdu-app a,
-.mrdu-app input,
-.mrdu-app select,
-.mrdu-app textarea {
-  transition: color 150ms cubic-bezier(.4, 0, .2, 1),
-    background-color 150ms cubic-bezier(.4, 0, .2, 1),
-    border-color 150ms cubic-bezier(.4, 0, .2, 1),
-    box-shadow 150ms cubic-bezier(.4, 0, .2, 1),
-    transform 150ms cubic-bezier(.4, 0, .2, 1);
-}
-.mrdu-app button:active:not(:disabled),
-.mrdu-app [role="button"]:active:not(:disabled) {
-  transform: scale(0.98);
-}
-.mrdu-app .rounded-md {
-  border-radius: 0.75rem;
-}
-.mrdu-app .rounded-lg {
-  border-radius: 1rem;
-}
-.mrdu-app input:not([type="checkbox"]):not([type="radio"]),
-.mrdu-app textarea,
-.mrdu-app select {
-  background-color: rgba(248, 250, 252, 0.5);
-  border-color: #E2E8F0;
-  border-radius: 0.75rem;
-}
-.mrdu-app input:not([type="checkbox"]):not([type="radio"]):focus,
-.mrdu-app textarea:focus,
-.mrdu-app select:focus {
-  outline: none;
-  box-shadow: 0 0 0 2px #10B981;
-  border-color: transparent;
-}
-.mrdu-app .hover\:bg-primary\/90:hover {
-  background-color: #047857;
-}
-.mrdu-app .bg-primary {
-  background-color: #059669;
-}
-.mrdu-app .text-primary {
-  color: #059669;
-}
-.mrdu-app [data-state="open"] {
-  animation: modal-in 150ms cubic-bezier(.4, 0, .2, 1) both;
-}
-.mrdu-app [data-state="closed"] {
-  animation: fade-in 150ms cubic-bezier(.4, 0, .2, 1) both;
-}
-
 @keyframes fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-@keyframes modal-in {
+@keyframes zoom-in-95 {
   from { opacity: 0; transform: scale(.95); }
   to { opacity: 1; transform: scale(1); }
 }
-@keyframes slide-in-top {
+@keyframes slide-in-from-top-3 {
   from { opacity: 0; transform: translateY(-.75rem); }
   to { opacity: 1; transform: translateY(0); }
 }
-@keyframes slide-in-bottom {
+@keyframes slide-in-from-bottom-4 {
   from { opacity: 0; transform: translateY(1rem); }
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes marquee-ltr {
-  from { transform: translateX(-50%); }
-  to { transform: translateX(0); }
+  from { transform: translate(-50%); }
+  to { transform: translate(0); }
 }
 @keyframes marquee-rtl {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  from { transform: translate(0); }
+  to { transform: translate(-50%); }
 }
 
 .animate-fade-in { animation: fade-in 150ms cubic-bezier(.4, 0, .2, 1) both; }
-.animate-zoom-in-95 { animation: modal-in 150ms cubic-bezier(.4, 0, .2, 1) both; }
-.animate-slide-in-from-top-3 { animation: slide-in-top 200ms cubic-bezier(.4, 0, .2, 1) both; }
-.animate-slide-in-from-bottom-4 { animation: slide-in-bottom 200ms cubic-bezier(.4, 0, .2, 1) both; }
-.marquee-ltr { will-change: transform; animation: marquee-ltr 100s linear infinite; }
-.marquee-rtl { will-change: transform; animation: marquee-rtl 100s linear infinite; }
+.animate-zoom-in-95 { animation: zoom-in-95 150ms cubic-bezier(.4, 0, .2, 1) both; }
+.animate-slide-in-from-top-3 { animation: slide-in-from-top-3 200ms cubic-bezier(.4, 0, .2, 1) both; }
+.animate-slide-in-from-bottom-4 { animation: slide-in-from-bottom-4 200ms cubic-bezier(.4, 0, .2, 1) both; }
+.marquee-track-ltr { will-change: transform; animation: marquee-ltr 100s linear infinite; display: flex; flex-shrink: 0; }
+.marquee-track-rtl { will-change: transform; animation: marquee-rtl 100s linear infinite; display: flex; flex-shrink: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee-ltr,
-  .marquee-rtl,
+  .marquee-track-ltr,
+  .marquee-track-rtl,
   .animate-ping,
   .animate-pulse,
   .animate-bounce,
@@ -257,6 +176,15 @@
 }
 
 @layer utilities {
+  .shadow-2xs {
+    box-shadow: 0 1px 2px 0 rgb(15 23 42 / 0.04);
+  }
+  .shadow-xs {
+    box-shadow: 0 1px 2px 0 rgb(15 23 42 / 0.06);
+  }
+  .backdrop-blur-xs {
+    backdrop-filter: blur(4px);
+  }
   .micro-label {
     @apply text-[11px] font-bold uppercase tracking-wider text-slate-500;
   }
@@ -267,22 +195,10 @@
   .glass {
     @apply bg-white/80 backdrop-blur-md;
   }
-  .bg-mrdu-navy {
-    background-color: var(--mrdu-navy);
-  }
-  .text-mrdu-navy {
-    color: var(--mrdu-navy);
-  }
-  .bg-mrdu-coral {
-    background-color: var(--mrdu-coral);
-  }
-  .text-mrdu-coral {
-    color: var(--mrdu-coral);
-  }
-  .bg-mrdu-laurel {
-    background-color: var(--mrdu-laurel);
-  }
-  .text-mrdu-laurel {
-    color: var(--mrdu-laurel);
-  }
+  .bg-mrdu-navy { background-color: var(--mrdu-navy); }
+  .text-mrdu-navy { color: var(--mrdu-navy); }
+  .bg-mrdu-coral { background-color: var(--mrdu-coral); }
+  .text-mrdu-coral { color: var(--mrdu-coral); }
+  .bg-mrdu-laurel { background-color: var(--mrdu-laurel); }
+  .text-mrdu-laurel { color: var(--mrdu-laurel); }
 }

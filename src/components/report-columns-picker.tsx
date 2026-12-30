@@ -100,7 +100,7 @@ export function ReportColumnsPicker({
               className={cn(
                 "rounded-full border px-3 py-1 text-xs font-medium transition",
                 category === cat
-                  ? "border-[#13294B] bg-[#13294B] text-white"
+                  ? "border-emerald-600 bg-emerald-600 text-white"
                   : "bg-card text-muted-foreground hover:bg-secondary"
               )}
             >

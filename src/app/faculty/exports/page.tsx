@@ -226,10 +226,10 @@ export default function FacultyExportsPage() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-[#13294B]/20 bg-[#13294B]/5 p-3.5">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="space-y-0.5">
-                <Label htmlFor="scoring-mode" className="text-xs font-semibold text-mrdu-navy">
+                <Label htmlFor="scoring-mode" className="text-xs font-bold uppercase tracking-wider text-slate-700">
                   Faculty Report Scoring Mode
                 </Label>
                 <p className="text-[11px] text-muted-foreground">

@@ -65,8 +65,8 @@ export function ProfileSecurity({ user }: { user: AuthUser }) {
       </Card>
 
       {!user.totpEnabled && (
-        <div role="alert" className="flex items-start gap-2.5 rounded-lg border border-[#F05336]/40 bg-[#F05336]/5 p-4 text-xs text-mrdu-navy">
-          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-mrdu-coral" />
+        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-slate-800">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
           <p>
             <strong>Authenticator App setup is required.</strong> Link Google Authenticator, Microsoft Authenticator, or any TOTP app below before you can access your exams, results, or dashboard.
           </p>

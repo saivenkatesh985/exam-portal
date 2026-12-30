@@ -157,7 +157,7 @@ export function TotpEnrollmentCard({ required = false, homeHref = "/" }: { requi
             </div>
             {required && (
               <Link href={homeHref}>
-                <Button type="button" className="bg-mrdu-coral text-white hover:bg-[#D8462C]">
+                <Button type="button" className="bg-emerald-600 text-white hover:bg-emerald-700">
                   <CheckCircle2 className="h-4 w-4" /> Continue to Dashboard
                 </Button>
               </Link>
@@ -175,9 +175,9 @@ export function TotpEnrollmentCard({ required = false, homeHref = "/" }: { requi
                 className="h-[220px] w-[220px] rounded-lg border bg-white p-2"
               />
               <div className="min-w-0 flex-1 space-y-2 text-xs text-slate-700">
-                <p className="text-sm font-semibold text-mrdu-navy">1. Scan with your Authenticator App</p>
+                <p className="text-sm font-semibold text-slate-900">1. Scan with your Authenticator App</p>
                 <p>Open Google Authenticator, Microsoft Authenticator, or another TOTP app and scan this QR code.</p>
-                <p className="text-sm font-semibold text-mrdu-navy">2. Or enter this setup key manually</p>
+                <p className="text-sm font-semibold text-slate-900">2. Or enter this setup key manually</p>
                 <div className="flex items-center gap-2">
                   <code className="min-w-0 flex-1 break-all rounded-md border bg-white px-2 py-1.5 font-mono text-[11px] font-semibold">
                     {setup.secret}

@@ -124,34 +124,34 @@ export default function ChangePasswordPage() {
 
   return (
     <div className="mrdu-app grid min-h-screen grid-cols-1 overflow-x-hidden bg-slate-50 lg:grid-cols-[minmax(0,1fr)_minmax(420px,520px)]">
-      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-[#13294B] via-[#13294B] to-[#0B1B34] px-12 py-14 text-white lg:flex lg:flex-col lg:justify-between">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full border border-[#F05336]/20" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-24 h-[28rem] w-[28rem] rounded-full border border-[#4E8A44]/20" />
+      <aside className="relative hidden overflow-hidden border-r border-slate-200 bg-white px-12 py-14 text-slate-800 lg:flex lg:flex-col lg:justify-between">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full border border-emerald-100" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-24 h-[28rem] w-[28rem] rounded-full border border-emerald-100" />
         <div className="relative z-10">
-          <UniversityLogo size="lg" className="mb-6 ring-4 ring-[#F05336]/30" />
-          <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#F05336]">
+          <UniversityLogo size="gate" className="mb-6" />
+          <p className="mt-6 text-[10px] font-bold uppercase tracking-wider text-emerald-600">
             Malla Reddy (MR) Deemed to be University
           </p>
-          <h1 className="mt-2 text-3xl font-bold leading-tight tracking-tight">
+          <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight text-slate-900">
             Account Security &amp; Password Management
           </h1>
-          <div className="mt-4 h-1 w-20 rounded-full bg-[#4E8A44]" />
+          <div className="mt-4 h-1 w-20 rounded-full bg-emerald-600" />
         </div>
-        <div className="relative z-10 flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-4">
-          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#F05336]" />
-          <p className="text-xs leading-relaxed text-white/80">
+        <div className="relative z-10 flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+          <p className="text-xs leading-relaxed text-slate-500">
             Your session is protected with signed HTTP-only cookies. Always choose a unique password you have not used before.
           </p>
         </div>
-        <p className="relative z-10 text-xs text-white/50">© MRDU · Institutional Examination Platform</p>
+        <p className="relative z-10 text-xs text-slate-400">© MRDU · Institutional Examination Platform</p>
       </aside>
 
       <main className="flex flex-col justify-center bg-background px-4 py-6 sm:px-8 lg:px-10">
         <div className="mb-6 flex items-center gap-3 lg:hidden">
-          <UniversityLogo size="sm" compact />
+          <UniversityLogo size="header" />
           <div>
-            <h1 className="text-base font-bold tracking-tight text-mrdu-navy">MRDU Exam Portal</h1>
-            <p className="text-xs text-muted-foreground">Account Security</p>
+            <span className="font-extrabold text-xl tracking-tight text-slate-900 block leading-tight">Academic Portal</span>
+            <span className="text-xs text-slate-500 block">Account Security</span>
           </div>
         </div>
 
@@ -313,12 +313,12 @@ export default function ChangePasswordPage() {
               )}
 
               {me && (me.user.role === "STUDENT" || me.user.role === "FACULTY") && (
-                <div className="rounded-lg border border-[#13294B]/15 bg-[#13294B]/5 p-3 text-xs text-mrdu-navy">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
                   <p className="font-semibold">Self-service password reset without email</p>
                   <p className="mt-1 text-muted-foreground">
                     Link an Authenticator App in your profile to reset your password with a 6-digit code or recovery code.
                   </p>
-                  <Link href="/profile#authenticator" className="mt-2 inline-block font-semibold text-mrdu-coral hover:underline">
+                  <Link href="/profile#authenticator" className="mt-2 inline-block font-semibold text-emerald-600 hover:text-emerald-700 hover:underline">
                     Set up Authenticator App →
                   </Link>
                 </div>

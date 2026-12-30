@@ -3,27 +3,38 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-const LOGO_SOURCES = ["/images/mrdu-logo.png", "/images/images.jpeg", "/images/mrdu-logo.svg"];
+const LOGO_SOURCES = ["/images/mrdu-logo.png", "/images/mrdu-logo.svg"];
 
-/** White rounded institutional badge with the exact MRDU logo centered inside (never clipped). */
-const SIZES = {
-  sm: { tile: 44, image: 34 },
-  md: { tile: 64, image: 48 },
-  lg: { tile: 96, image: 74 },
+type LogoSize = "header" | "sidebar" | "gate" | "sm" | "md" | "lg";
+
+const TILE_CLASSES: Record<LogoSize, string> = {
+  header: "w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl shadow-xs",
+  sidebar: "w-10 h-10 rounded-lg shadow-xs",
+  gate: "w-14 h-14 rounded-2xl shadow-md",
+  sm: "w-10 h-10 rounded-lg shadow-xs",
+  md: "w-12 h-12 rounded-xl shadow-xs",
+  lg: "w-14 h-14 rounded-2xl shadow-md",
 };
 
+const IMAGE_CLASSES: Record<LogoSize, string> = {
+  header: "w-[26px] h-[26px] sm:w-8 sm:h-8",
+  sidebar: "w-8 h-8",
+  gate: "w-11 h-11",
+  sm: "w-8 h-8",
+  md: "w-10 h-10",
+  lg: "w-11 h-11",
+};
+
+/** Exact MRDU institutional crest from /images/mrdu-logo.png — never a monogram substitution. */
 export function UniversityLogo({
-  size = "md",
+  size = "header",
   className,
-  compact = false,
 }: {
-  size?: "sm" | "md" | "lg";
+  size?: LogoSize;
   className?: string;
-  compact?: boolean;
 }) {
   const [sourceIndex, setSourceIndex] = React.useState(0);
   const [failedAll, setFailedAll] = React.useState(false);
-  const dims = SIZES[size];
   const src = LOGO_SOURCES[sourceIndex];
 
   const onError = () => {
@@ -34,28 +45,20 @@ export function UniversityLogo({
   return (
     <div
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-2xl border border-[#6B2D2D]/35 bg-white p-1 shadow-md ring-1 ring-white/60",
+        "flex shrink-0 items-center justify-center bg-white object-contain",
+        TILE_CLASSES[size],
         className
       )}
-      style={{ width: dims.tile, height: dims.tile }}
       role="img"
       aria-label="Malla Reddy (MR) Deemed to be University"
     >
-      {failedAll ? (
-        <div className="flex flex-col items-center justify-center leading-none">
-          <span className="font-black text-[#F05336]" style={{ fontSize: Math.round(dims.image * 0.4) }}>MR</span>
-          {!compact && <span className="mt-0.5 text-[7px] font-bold text-[#13294B]">MRDU</span>}
-        </div>
-      ) : (
+      {failedAll ? null : (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={src}
-          alt="Malla Reddy (MR) Deemed to be University"
-          width={dims.image}
-          height={dims.image}
+          alt="Malla Reddy University Logo"
           onError={onError}
-          className="object-contain"
-          style={{ width: dims.image, height: dims.image }}
+          className={cn("object-contain", IMAGE_CLASSES[size])}
         />
       )}
     </div>

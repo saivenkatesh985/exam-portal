@@ -207,7 +207,7 @@ export function ScorePanel({ attemptId, attempt, exam, onSaved }: ScorePanelProp
 
         {editing && (
           <form onSubmit={submit} className="space-y-3 rounded-lg border border-blue-200 bg-blue-50/40 p-4 print:hidden">
-            <p className="text-xs font-semibold text-mrdu-navy">Edit Report Score (original score &amp; answers are never modified)</p>
+            <p className="text-xs font-semibold text-slate-900">Edit Report Score (original score &amp; answers are never modified)</p>
             <div aria-live="polite" role="alert">
               {error && <div className="rounded-md border border-rose-200 bg-rose-50 p-2 text-xs text-rose-800">{error}</div>}
             </div>

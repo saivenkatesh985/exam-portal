@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  ArrowRight,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -183,141 +184,146 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-screen grid-cols-1 overflow-x-hidden lg:grid-cols-2">
-      {/* Institutional brand panel (desktop) / compact header (mobile) */}
-      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-[#13294B] via-[#13294B] to-[#0B1B34] px-12 py-14 text-white lg:flex lg:flex-col lg:items-start lg:justify-center">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full border border-[#F05336]/20" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-24 h-[28rem] w-[28rem] rounded-full border border-[#4E8A44]/20" />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-20" style={{ backgroundImage: "linear-gradient(120deg, transparent 49.8%, rgba(255,255,255,0.12) 50%, transparent 50.2%)", backgroundSize: "80px 80px" }} />
-        <div className="relative z-10">
-          <UniversityLogo size="lg" className="ring-4 ring-[#F05336]/30" />
-          <p className="mt-8 text-xs font-semibold uppercase tracking-[0.2em] text-[#F05336]">
-            Malla Reddy (MR) Deemed to be University
-          </p>
-          <h1 className="mt-2 text-3xl font-bold leading-tight tracking-tight">
-            Online Examination &amp; Analytics Portal
-          </h1>
-          <div className="mt-5 h-1 w-20 rounded-full bg-[#4E8A44]" />
-        </div>
-        <p className="absolute bottom-10 left-12 z-10 text-xs text-white/50">© MRDU · Institutional Examination Platform</p>
-      </aside>
-
-      {/* Auth card */}
-      <main className="flex flex-col justify-center bg-background px-4 py-6 sm:px-8 lg:px-10">
-        <div className="mb-6 flex items-center gap-3 lg:hidden">
-          <UniversityLogo size="sm" compact />
-          <div>
-            <h1 className="text-base font-bold tracking-tight text-mrdu-navy">MRDU Exam Portal</h1>
-            <p className="text-xs text-muted-foreground">Online Examination &amp; Analytics</p>
+    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans selection:bg-emerald-500 selection:text-white">
+      {/* Centered institutional brand header — exact reference layout */}
+      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
+        <div className="inline-flex items-center justify-center gap-3">
+          <UniversityLogo size="gate" />
+          <div className="text-left">
+            <span className="font-extrabold text-xl tracking-tight text-slate-900 block leading-tight">Academic Portal</span>
+            <span className="text-xs text-slate-500 block">Shared Form Verification</span>
           </div>
         </div>
+      </div>
 
-        <div className="mx-auto w-full max-w-md">
-          <Card className="shadow-lg">
-            <CardHeader>
-              <CardTitle className="text-xl">Sign in to your account</CardTitle>
-              <CardDescription>
-                Use your Roll No, Faculty ID, or institutional email with your password.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div aria-live="polite" role="alert">
-                {error && (
-                  <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-800">
-                    {error}
-                    {retryIn > 0 && <span className="ml-1 font-semibold">Retry in {retryIn}s.</span>}
-                  </div>
-                )}
+      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
+        <div className="bg-white py-8 px-6 sm:px-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-6 animate-fade-in">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Exam Portal Access</span>
+          </div>
+
+          <div className="text-center space-y-1">
+            <h2 className="text-xl font-extrabold text-slate-900">Sign in to your account</h2>
+            <p className="text-xs text-slate-500">Use your Roll No, Faculty ID, or institutional email with your password.</p>
+          </div>
+
+          <div aria-live="polite" role="alert">
+            {error && (
+              <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-start gap-3 text-xs leading-relaxed">
+                <X className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>
+                  {error}
+                  {retryIn > 0 && <span className="ml-1 font-semibold">Retry in {retryIn}s.</span>}
+                </span>
               </div>
+            )}
+          </div>
 
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
-                <div className="space-y-1.5">
-                  <Label htmlFor="identifier">Login ID / Email</Label>
-                  <div className="relative">
-                    <User2 className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="identifier"
-                      autoComplete="username"
-                      className="h-11 pl-9"
-                      placeholder="e.g. 25EU05R0001, MRDU2408T088 or admin@mrdu.edu.in"
-                      aria-invalid={Boolean(form.formState.errors.identifier)}
-                      {...form.register("identifier")}
-                    />
-                  </div>
-                  {form.formState.errors.identifier && (
-                    <p className="text-xs text-destructive">{form.formState.errors.identifier.message}</p>
-                  )}
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5" autoComplete="off" noValidate>
+            <div>
+              <label htmlFor="identifier" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                Roll Number / Login ID
+              </label>
+              <div className="relative rounded-xl shadow-sm">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <User2 className="w-4 h-4" />
                 </div>
+                <input
+                  id="identifier"
+                  autoFocus
+                  autoComplete="off"
+                  placeholder="e.g. 25EU05R0001"
+                  aria-invalid={Boolean(form.formState.errors.identifier)}
+                  className="block w-full pl-10 pr-3 py-2.5 bg-slate-50/50 border border-slate-200 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent font-mono transition-all uppercase"
+                  {...form.register("identifier")}
+                />
+              </div>
+              {form.formState.errors.identifier ? (
+                <p className="text-[11px] text-rose-600 mt-1.5">{form.formState.errors.identifier.message}</p>
+              ) : (
+                <p className="text-[11px] text-slate-400 mt-1.5">Enter your complete assigned roll number or institutional email.</p>
+              )}
+            </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="password">Password</Label>
-                  <div className="relative">
-                    <LockKeyhole className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      autoComplete="current-password"
-                      className="h-11 pl-9 pr-11"
-                      placeholder="Enter your password"
-                      aria-invalid={Boolean(form.formState.errors.password)}
-                      {...form.register("password")}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((s) => !s)}
-                      className="absolute right-2 top-2 rounded-md p-1.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </div>
-                  {form.formState.errors.password && (
-                    <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>
-                  )}
+            <div>
+              <label htmlFor="password" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                Password
+              </label>
+              <div className="relative rounded-xl shadow-sm">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <LockKeyhole className="w-4 h-4" />
                 </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 rounded border-input accent-primary"
-                      {...form.register("remember")}
-                    />
-                    Remember session
-                  </label>
-                  <button
-                    type="button"
-                    onClick={openRecovery}
-                    className="text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    Forgot / Reset Password?
-                  </button>
-                </div>
-
-                <Button
-                  type="submit"
-                  className="h-11 w-full bg-mrdu-coral text-white hover:bg-[#D8462C]"
-                  disabled={loading || retryIn > 0}
+                <input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  aria-invalid={Boolean(form.formState.errors.password)}
+                  className="block w-full pl-10 pr-11 py-2.5 bg-slate-50/50 border border-slate-200 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                  {...form.register("password")}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 rounded-r-xl"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
-                  {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {loading ? "Signing in…" : "Sign in"}
-                </Button>
-                <p className="text-center text-[11px] text-muted-foreground">
-                  Signing in with a temporary password? You will be asked to set a new one immediately.
-                </p>
-              </form>
-            </CardContent>
-          </Card>
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              {form.formState.errors.password ? (
+                <p className="text-[11px] text-rose-600 mt-1.5">{form.formState.errors.password.message}</p>
+              ) : (
+                <p className="text-[11px] text-slate-400 mt-1.5">Temporary password? You will set a new one on first sign-in.</p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-500">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 rounded border-slate-200 text-emerald-600 accent-emerald-600 focus:ring-emerald-500"
+                  {...form.register("remember")}
+                />
+                Remember session
+              </label>
+              <button
+                type="button"
+                onClick={openRecovery}
+                className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 rounded"
+              >
+                Forgot / Reset Password?
+              </button>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading || retryIn > 0}
+              className="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-all cursor-pointer disabled:opacity-50 active:scale-[0.98]"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Signing in...</span>
+                </>
+              ) : (
+                <>
+                  <span>Sign in</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                </>
+              )}
+            </button>
+          </form>
         </div>
-      </main>
+      </div>
 
       <Dialog open={recoveryOpen} onOpenChange={setRecoveryOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-sm animate-zoom-in-95">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-mrdu-navy">
-              <Smartphone className="h-5 w-5 text-mrdu-coral" /> Forgot / Reset Password
+            <DialogTitle className="flex items-center gap-2 text-xl font-extrabold text-slate-900">
+              <Smartphone className="h-5 w-5 text-emerald-600" /> Forgot / Reset Password
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-xs text-slate-500">
               Students &amp; Faculty with a linked Authenticator App can reset their password without email.
             </DialogDescription>
           </DialogHeader>
@@ -330,7 +336,7 @@ export default function LoginPage() {
             )}
             {resetSuccess && (
               <div className="mb-3 flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs text-emerald-900">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#4E8A44]" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                 <span>Your password has been reset. Sign in with your new password.</span>
               </div>
             )}
@@ -420,18 +426,18 @@ export default function LoginPage() {
 
               <Button
                 type="submit"
-                className="h-10 w-full bg-mrdu-coral text-white hover:bg-[#D8462C]"
+                className="w-full flex justify-center items-center gap-2 py-3 px-4 rounded-xl shadow-sm text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500"
                 disabled={resetSaving}
               >
-                {resetSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+                {resetSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
                 {resetSaving ? "Verifying & Resetting…" : "Verify & Reset Password"}
               </Button>
 
-              <div className="rounded-lg border border-[#13294B]/15 bg-[#13294B]/5 p-3 text-[11px] leading-relaxed text-mrdu-navy">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-600">
                 <p>
                   Haven&apos;t linked an Authenticator App or lost your phone? Contact your Admin or Co-Admin for a temporary reset.
                 </p>
-                <p className="mt-1 text-muted-foreground">
+                <p className="mt-1 text-slate-400">
                   Co-Admin resets require a single-use 6-digit code valid for 15 minutes, issued by the Primary Administrator. Administrator password changes require server-side Admin Access Code verification.
                 </p>
               </div>
