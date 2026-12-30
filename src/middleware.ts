@@ -14,8 +14,8 @@ export async function middleware(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const session = token ? await verifySession(token) : null;
 
-  // Guest landing page (signed-in users are redirected by src/app/page.tsx).
-  if (pathname === "/") {
+  // Guest landing page (signed-in users are redirected by src/app/page.tsx) and Help page.
+  if (pathname === "/" || pathname === "/help") {
     return NextResponse.next();
   }
 
