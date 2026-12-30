@@ -61,6 +61,18 @@ export function ProfileSecurity({ user }: { user: AuthUser }) {
               <p className="mt-0.5 text-sm font-medium">{user.section}</p>
             </div>
           )}
+          {user.year && (
+            <div>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">Year</p>
+              <p className="mt-0.5 text-sm font-medium">{user.year}</p>
+            </div>
+          )}
+          {user.semester && (
+            <div>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">Semester</p>
+              <p className="mt-0.5 text-sm font-medium">{user.semester}</p>
+            </div>
+          )}
         </CardContent>
       </Card>
 
