@@ -264,29 +264,84 @@ export async function saveAnswer(attemptId: string, input: SaveAnswerInput, acto
   };
 }
 
-function buildViolationReason(tabSwitches: number, fullscreenExits: number, maxViolations: number): string {
-  return `Auto-submitted after reaching the violation limit (${maxViolations}): ${tabSwitches} tab switch(es) + ${fullscreenExits} fullscreen exit(s).`;
+function buildViolationReason(
+  counts: { tabSwitchCount: number; fullscreenExitCount: number; extensionOrAiAlertCount: number },
+  maxViolations: number
+): string {
+  return `Auto-submitted after reaching the violation limit (${maxViolations}): ${counts.tabSwitchCount} tab switch(es) + ${counts.fullscreenExitCount} fullscreen exit(s) + ${counts.extensionOrAiAlertCount} focus/copy/AI alert(s).`;
 }
 
-/** Persists violation counters and enforces the server-side auto-submit threshold. */
+export interface ViolationEvent {
+  type: string;
+  reason: string;
+  timestamp: string;
+}
+
+function parseViolationLog(json: string | null | undefined): ViolationEvent[] {
+  if (!json) return [];
+  try {
+    const parsed: unknown = JSON.parse(json);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (e): e is ViolationEvent =>
+        Boolean(e) &&
+        typeof e === "object" &&
+        typeof (e as ViolationEvent).type === "string" &&
+        typeof (e as ViolationEvent).reason === "string" &&
+        typeof (e as ViolationEvent).timestamp === "string"
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** Persists violation counters + event log, opt-in deduction, and enforces the auto-submit threshold. */
 async function applyViolationIncrements(
-  attempt: { id: string; tabSwitchCount: number; fullscreenExitCount: number; exam: { autoSubmitOnViolation: boolean; maxViolations: number } },
-  input: { tabSwitchIncrement?: number; fullscreenExitIncrement?: number }
+  attempt: {
+    id: string;
+    tabSwitchCount: number;
+    fullscreenExitCount: number;
+    extensionOrAiAlertCount: number;
+    violationLogJson: string | null;
+    violationReason: string | null;
+    exam: { autoSubmitOnViolation: boolean; maxViolations: number; enableViolationScoring: boolean; violationPenaltyPoints: number };
+  },
+  input: {
+    tabSwitchIncrement?: number;
+    fullscreenExitIncrement?: number;
+    extensionOrAiAlertIncrement?: number;
+    events?: ViolationEvent[];
+  }
 ) {
-  const tabSwitchCount = attempt.tabSwitchCount + Math.max(0, input.tabSwitchIncrement ?? 0);
-  const fullscreenExitCount = attempt.fullscreenExitCount + Math.max(0, input.fullscreenExitIncrement ?? 0);
-  await prisma.attempt.update({
-    where: { id: attempt.id },
-    data: { tabSwitchCount, fullscreenExitCount },
-  });
-  const totalViolations = tabSwitchCount + fullscreenExitCount;
+  const counts = {
+    tabSwitchCount: attempt.tabSwitchCount + Math.max(0, input.tabSwitchIncrement ?? 0),
+    fullscreenExitCount: attempt.fullscreenExitCount + Math.max(0, input.fullscreenExitIncrement ?? 0),
+    extensionOrAiAlertCount: attempt.extensionOrAiAlertCount + Math.max(0, input.extensionOrAiAlertIncrement ?? 0),
+  };
+  const log = [...parseViolationLog(attempt.violationLogJson), ...(input.events ?? [])].slice(-500);
+  const totalViolations = counts.tabSwitchCount + counts.fullscreenExitCount + counts.extensionOrAiAlertCount;
   const maxViolations = attempt.exam.maxViolations ?? 3;
   const autoSubmitted = Boolean(attempt.exam.autoSubmitOnViolation) && totalViolations >= maxViolations;
-  const violationReason = autoSubmitted ? buildViolationReason(tabSwitchCount, fullscreenExitCount, maxViolations) : null;
+  const violationReason = autoSubmitted
+    ? buildViolationReason(counts, maxViolations)
+    : input.events?.at(-1)?.reason ?? attempt.violationReason;
+  const violationDeduction = attempt.exam.enableViolationScoring
+    ? round2(totalViolations * (attempt.exam.violationPenaltyPoints ?? 0))
+    : undefined;
+
+  await prisma.attempt.update({
+    where: { id: attempt.id },
+    data: {
+      ...counts,
+      violationLogJson: JSON.stringify(log),
+      violationReason,
+      ...(violationDeduction !== undefined ? { violationDeduction } : {}),
+    },
+  });
   if (autoSubmitted) {
     await submitAttemptInternal(attempt.id, true, violationReason);
   }
-  return { tabSwitchCount, fullscreenExitCount, totalViolations, maxViolations, autoSubmitted, violationReason };
+  return { ...counts, totalViolations, maxViolations, autoSubmitted, violationReason, violationDeduction };
 }
 
 /** Dedicated endpoint for reporting tab switches / fullscreen exits in real time. */
@@ -295,7 +350,13 @@ export async function recordViolation(attemptId: string, input: ViolationInput, 
   const attempt = await assertAttemptAccess(attemptId, actor);
   if (attempt.studentId !== actor.id) throw new HttpError(403, "Not your attempt");
   if (attempt.status !== "IN_PROGRESS") {
-    return { autoSubmitted: false, status: attempt.status, tabSwitchCount: attempt.tabSwitchCount, fullscreenExitCount: attempt.fullscreenExitCount };
+    return {
+      autoSubmitted: false,
+      status: attempt.status,
+      tabSwitchCount: attempt.tabSwitchCount,
+      fullscreenExitCount: attempt.fullscreenExitCount,
+      extensionOrAiAlertCount: attempt.extensionOrAiAlertCount,
+    };
   }
   const result = await applyViolationIncrements(attempt, input);
   return { ...result, status: result.autoSubmitted ? "SUBMITTED" : "IN_PROGRESS" };
@@ -357,13 +418,20 @@ async function submitAttemptInternal(attemptId: string, auto = false, violationR
 
     const totalScore = computeTotalScore(graded);
     const isPassed = totalScore >= attempt.exam.passMarks;
+    const totalViolations =
+      attempt.tabSwitchCount + attempt.fullscreenExitCount + attempt.extensionOrAiAlertCount;
+    const deduction = attempt.exam.enableViolationScoring
+      ? round2(totalViolations * (attempt.exam.violationPenaltyPoints ?? 0))
+      : undefined;
     const updated = await tx.attempt.update({
       where: { id: attemptId },
       data: {
         status: pendingManual ? "SUBMITTED" : "GRADED",
         submittedAt: new Date(),
         totalScore,
+        originalScore: totalScore,
         isPassed,
+        ...(deduction !== undefined ? { violationDeduction: deduction } : {}),
         ...(violationReason
           ? { autoSubmittedForViolation: true, violationReason }
           : {}),
@@ -431,11 +499,23 @@ export async function getAttemptResult(attemptId: string, actor: AuthUser) {
       startedAt: attempt.startedAt,
       submittedAt: attempt.submittedAt,
       totalScore: attempt.totalScore,
+      originalScore: attempt.originalScore ?? attempt.totalScore,
       isPassed: attempt.isPassed,
-      tabSwitchCount: attempt.tabSwitchCount,
-      fullscreenExitCount: attempt.fullscreenExitCount,
-      autoSubmittedForViolation: attempt.autoSubmittedForViolation,
-      violationReason: attempt.violationReason,
+      // Strict dual display: Students never receive violation deductions, logs, or override notes.
+      ...(actor.role === "STUDENT"
+        ? {}
+        : {
+            tabSwitchCount: attempt.tabSwitchCount,
+            fullscreenExitCount: attempt.fullscreenExitCount,
+            extensionOrAiAlertCount: attempt.extensionOrAiAlertCount,
+            autoSubmittedForViolation: attempt.autoSubmittedForViolation,
+            violationReason: attempt.violationReason,
+            violationLogJson: attempt.violationLogJson,
+            violationDeduction: attempt.violationDeduction,
+            facultyAdjustedScore: attempt.facultyAdjustedScore,
+            scoreOverrideReason: attempt.scoreOverrideReason,
+            scoreOverriddenAt: attempt.scoreOverriddenAt,
+          }),
     },
     exam: {
       id: attempt.exam.id,
@@ -512,17 +592,27 @@ export async function getExamAttemptDetail(examId: string, attemptId: string, ac
       startedAt: attempt.startedAt,
       submittedAt: attempt.submittedAt,
       totalScore: attempt.totalScore,
+      originalScore: attempt.originalScore ?? attempt.totalScore,
       isPassed: attempt.isPassed,
       tabSwitchCount: attempt.tabSwitchCount,
       fullscreenExitCount: attempt.fullscreenExitCount,
+      extensionOrAiAlertCount: attempt.extensionOrAiAlertCount,
       autoSubmittedForViolation: attempt.autoSubmittedForViolation,
       violationReason: attempt.violationReason,
+      violationLogJson: attempt.violationLogJson,
+      violationDeduction: attempt.violationDeduction,
+      facultyAdjustedScore: attempt.facultyAdjustedScore,
+      scoreOverrideReason: attempt.scoreOverrideReason,
+      scoreOverriddenById: attempt.scoreOverriddenById,
+      scoreOverriddenAt: attempt.scoreOverriddenAt,
     },
     exam: {
       id: exam.id,
       title: exam.title,
       autoSubmitOnViolation: exam.autoSubmitOnViolation,
       maxViolations: exam.maxViolations,
+      enableViolationScoring: exam.enableViolationScoring,
+      violationPenaltyPoints: exam.violationPenaltyPoints,
       subject: exam.subject,
       totalMarks: exam.totalMarks,
       passMarks: exam.passMarks,

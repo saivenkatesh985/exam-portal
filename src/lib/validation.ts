@@ -176,8 +176,10 @@ export const examBaseSchema = z.object({
     resultsPublished: z.boolean().default(false),
     resultReleaseMode: z.enum(RESULT_RELEASE_MODES).default("MANUAL_PUBLISH"),
     accessKey: z.string().trim().max(64).optional().nullable(),
-    autoSubmitOnViolation: z.boolean().default(false),
+    autoSubmitOnViolation: z.boolean().default(true),
     maxViolations: z.coerce.number().int().min(1).max(20).default(3),
+    enableViolationScoring: z.boolean().default(false),
+    violationPenaltyPoints: z.coerce.number().min(0).max(10000).default(0),
     restrictToGrantedStudents: z.boolean().default(false),
     isLocked: z.boolean().default(false),
 });
@@ -232,6 +234,17 @@ export const saveAnswerSchema = z.object({
 export const violationSchema = z.object({
   tabSwitchIncrement: z.coerce.number().int().min(0).max(50).default(0),
   fullscreenExitIncrement: z.coerce.number().int().min(0).max(50).default(0),
+  extensionOrAiAlertIncrement: z.coerce.number().int().min(0).max(50).default(0),
+  events: z
+    .array(
+      z.object({
+        type: z.string().trim().min(1).max(60),
+        reason: z.string().trim().min(1).max(300),
+        timestamp: z.string().trim().min(1).max(60),
+      })
+    )
+    .max(100)
+    .default([]),
 });
 
 export const questionBankItemSchema = z.object({
@@ -356,6 +369,12 @@ export const totpResetSchema = z
     message: "Passwords do not match",
     path: ["confirmPassword"],
   });
+
+export const attemptScoreUpdateSchema = z.object({
+  facultyAdjustedScore: z.coerce.number().min(0, "Score cannot be negative"),
+  violationDeduction: z.coerce.number().min(0, "Deduction cannot be negative"),
+  reason: z.string().trim().min(1, "A reason is required").max(1000),
+});
 
 export const auditActionSchema = z.enum([
   "MARK_OVERRIDE",

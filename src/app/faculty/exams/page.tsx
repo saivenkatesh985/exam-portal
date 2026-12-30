@@ -42,6 +42,7 @@ export default function FacultyExamsPage() {
   const [query, setQuery] = React.useState("");
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<FacultyExam | null>(null);
+  const [me, setMe] = React.useState<{ id: string; role: string } | null>(null);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -59,6 +60,9 @@ export default function FacultyExamsPage() {
 
   React.useEffect(() => {
     void load();
+    void apiFetch<{ user: { id: string; role: string } }>("/api/auth/me", { silent: true })
+      .then((res) => setMe(res.user ?? null))
+      .catch(() => {});
   }, [load]);
 
   async function togglePublish(exam: FacultyExam, isPublished: boolean) {
@@ -247,15 +251,17 @@ export default function FacultyExamsPage() {
                       >
                         <Copy className="h-3.5 w-3.5" /> Duplicate
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                        disabled={busyId === exam.id}
-                        onClick={() => setDeleteTarget(exam)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" /> Delete
-                      </Button>
+                      {me && (me.role === "ADMIN" || exam.createdById === me.id) && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                          disabled={busyId === exam.id}
+                          onClick={() => setDeleteTarget(exam)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> Delete
+                        </Button>
+                      )}
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-muted-foreground">Marks:</span>

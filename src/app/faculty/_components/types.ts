@@ -45,6 +45,8 @@ export interface FacultyExam {
   accessKey?: string | null;
   autoSubmitOnViolation?: boolean;
   maxViolations?: number;
+  enableViolationScoring?: boolean;
+  violationPenaltyPoints?: number;
   isLocked: boolean;
   createdBy?: { id: string; name: string; email: string };
   classGroup?: { id: string; name: string; code: string } | null;

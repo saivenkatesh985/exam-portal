@@ -18,6 +18,13 @@ export interface MarkRow {
   subject: string;
   totalMarks: number;
   score: number;
+  originalScore?: number | null;
+  violationDeduction?: number;
+  facultyAdjustedScore?: number | null;
+  enableViolationScoring?: boolean;
+  violationCount?: number;
+  extensionOrAiAlertCount?: number;
+  scoreOverrideReason?: string | null;
   percentage: number;
   isPassed: boolean;
   status: string;

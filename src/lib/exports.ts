@@ -2,6 +2,7 @@ import ExcelJS from "exceljs";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import type { MarkRow } from "@/lib/analytics";
+import { formatIST } from "@/lib/date";
 import { gradeLetter, round2 } from "@/lib/utils";
 
 export type ExportFormat = "csv" | "xlsx" | "pdf";
@@ -16,6 +17,30 @@ export interface ExportColumn {
 export const EXPORT_COLUMNS: ExportColumn[] = [
   { key: "rollNo", label: "Roll No", value: (r) => r.rollNo?.trim() || "N/A" },
   { key: "name", label: "Student Name", value: (r) => r.studentName },
+  { key: "originalScore", label: "Original Marks", value: (r) => round2(r.originalScore ?? r.score) },
+  {
+    key: "violationMarks",
+    label: "Violation Marks",
+    value: (r) =>
+      r.enableViolationScoring || (r.violationDeduction ?? 0) > 0 || r.facultyAdjustedScore != null
+        ? round2(r.violationDeduction ?? 0)
+        : "",
+  },
+  {
+    key: "finalScore",
+    label: "Final Score (Report)",
+    value: (r) =>
+      r.facultyAdjustedScore != null
+        ? round2(r.facultyAdjustedScore)
+        : r.enableViolationScoring || (r.violationDeduction ?? 0) > 0
+          ? round2(Math.max(0, (r.originalScore ?? r.score) - (r.violationDeduction ?? 0)))
+          : round2(r.originalScore ?? r.score),
+  },
+  {
+    key: "violationCount",
+    label: "Violation Count",
+    value: (r) => r.violationCount ?? r.tabSwitchCount + (r.fullscreenExitCount ?? 0) + (r.extensionOrAiAlertCount ?? 0),
+  },
   { key: "studentId", label: "Student ID", value: (r) => r.studentId },
   { key: "branch", label: "Branch", value: (r) => r.branch?.trim() || r.studentClass?.trim() || "N/A" },
   { key: "section", label: "Section", value: (r) => r.section?.trim() || "N/A" },
@@ -35,7 +60,9 @@ export const EXPORT_COLUMNS: ExportColumn[] = [
   { key: "fullscreenExits", label: "Fullscreen Exits", value: (r) => r.fullscreenExitCount ?? 0 },
   { key: "autoSubmitted", label: "Auto-Submitted (Violation)", value: (r) => (r.autoSubmittedForViolation ? "YES" : "NO") },
   { key: "violationReason", label: "Violation Reason", value: (r) => r.violationReason ?? "" },
-  { key: "submittedAt", label: "Submitted At", value: (r) => (r.submittedAt ? r.submittedAt.toISOString() : "") },
+  { key: "overrideReason", label: "Override Reason", value: (r) => r.scoreOverrideReason ?? "" },
+  { key: "submittedAt", label: "Submitted At", value: (r) => formatIST(r.submittedAt, { hour: "2-digit", minute: "2-digit", hour12: true }) },
+  { key: "submittedAtIst", label: "Submitted At (IST)", value: (r) => formatIST(r.submittedAt, { hour: "2-digit", minute: "2-digit", hour12: true }) },
 ];
 
 export const ALL_COLUMN_KEYS = EXPORT_COLUMNS.map((c) => c.key);
@@ -48,8 +75,16 @@ export function resolveColumns(fields?: string | string[] | null): ExportColumn[
     .filter(Boolean);
   if (requested.length === 0) return EXPORT_COLUMNS;
   const byKey = new Map(EXPORT_COLUMNS.map((c) => [c.key, c]));
-  // Preserve canonical column order, deduplicated.
-  return EXPORT_COLUMNS.filter((c) => requested.includes(c.key));
+  // Preserve the exact requested order, deduplicated.
+  const seen = new Set<string>();
+  const out: ExportColumn[] = [];
+  for (const key of requested) {
+    if (byKey.has(key) && !seen.has(key)) {
+      out.push(byKey.get(key)!);
+      seen.add(key);
+    }
+  }
+  return out.length ? out : EXPORT_COLUMNS;
 }
 
 export function exportTable(rows: MarkRow[], columns: ExportColumn[] = EXPORT_COLUMNS) {
@@ -105,7 +140,7 @@ export function generatePdf(rows: MarkRow[], title = "Examination Marksheet", co
   doc.text(title, 40, 42);
   doc.setFontSize(9);
   doc.setTextColor(100, 116, 139);
-  doc.text(`Generated: ${new Date().toLocaleString("en-US")}  |  Records: ${rows.length}`, 40, 58);
+  doc.text(`Generated: ${formatIST(new Date(), { hour: "2-digit", minute: "2-digit", hour12: true })}  |  Records: ${rows.length}`, 40, 58);
   doc.setTextColor(0, 0, 0);
 
   autoTable(doc, {

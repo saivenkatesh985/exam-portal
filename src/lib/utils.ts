@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { formatIST } from "@/lib/date";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -13,15 +14,7 @@ export function round2(value: number): number {
 }
 
 export function formatDate(value: Date | string | null | undefined, withTime = false): string {
-  if (!value) return "—";
-  const d = typeof value === "string" ? new Date(value) : value;
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
-  });
+  return formatIST(value, withTime ? { hour: "2-digit", minute: "2-digit", hour12: true } : undefined);
 }
 
 export function formatDuration(minutes: number): string {

@@ -1,27 +1,26 @@
 "use client";
 
 import * as React from "react";
-import { Download, FileSpreadsheet, FileText, Maximize2, ShieldAlert, Table2 } from "lucide-react";
+import { Download, FileSpreadsheet, FileText, Table2 } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch, downloadFile } from "@/lib/api";
-import { formatDate } from "@/lib/utils";
-import { PageHeader, StatusBadge } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
+import {
+  defaultReportColumns,
+  normalizeReportColumns,
+  orderedReportColumns,
+  reportTable,
+  type ReportColumnKey,
+} from "@/lib/report-columns";
+import { PageHeader } from "@/components/shared";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
 import { EmptyState, Skeleton, Table } from "@/components/ui/misc";
 import { ExportButtons } from "../_components/export-buttons";
-import { MarksColumnSelector } from "@/components/marks-column-selector";
-import { ESSENTIAL_COLUMN_KEYS } from "@/lib/exports";
+import { ReportColumnsPicker } from "@/components/report-columns-picker";
 import type { FacultyExam, FacultyMarkRow } from "../_components/types";
+import type { MarkRow } from "@/lib/analytics";
 
 type ExportFormat = "csv" | "xlsx" | "pdf";
-
-type MarkRow = FacultyMarkRow & {
-  fullscreenExitCount?: number;
-  autoSubmittedForViolation?: boolean;
-  violationReason?: string | null;
-};
 
 const FORMAT_CARDS: Array<{
   format: ExportFormat;
@@ -35,21 +34,33 @@ const FORMAT_CARDS: Array<{
 ];
 
 export default function FacultyExportsPage() {
+  const [userId, setUserId] = React.useState<string>("");
   const [exams, setExams] = React.useState<FacultyExam[]>([]);
   const [selectedExamId, setSelectedExamId] = React.useState("");
   const [rows, setRows] = React.useState<MarkRow[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [busy, setBusy] = React.useState<ExportFormat | null>(null);
-  const [selectedFields, setSelectedFields] = React.useState<string[]>(ESSENTIAL_COLUMN_KEYS);
+  const [selectedColumns, setSelectedColumns] = React.useState<ReportColumnKey[]>(defaultReportColumns());
+  const [columnsLoaded, setColumnsLoaded] = React.useState(false);
   const [resultFilter, setResultFilter] = React.useState<"ALL" | "PASS" | "FAIL">("ALL");
   const [searchText, setSearchText] = React.useState("");
   const [sortBy, setSortBy] = React.useState("rollNo");
   const [sortDir, setSortDir] = React.useState<"asc" | "desc">("asc");
 
+  const storageKey = React.useMemo(
+    () => `mrdu:report-columns:${userId || "user"}:${selectedExamId || "all"}`,
+    [userId, selectedExamId]
+  );
+
   React.useEffect(() => {
     (async () => {
       try {
-        setExams(await apiFetch<FacultyExam[]>("/api/exams"));
+        const [examData, me] = await Promise.all([
+          apiFetch<FacultyExam[]>("/api/exams"),
+          apiFetch<{ user: { id: string } }>("/api/auth/me", { silent: true }),
+        ]);
+        setExams(examData);
+        setUserId(me.user?.id ?? "");
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Failed to load exams");
       } finally {
@@ -57,6 +68,31 @@ export default function FacultyExportsPage() {
       }
     })();
   }, []);
+
+  React.useEffect(() => {
+    setColumnsLoaded(false);
+    try {
+      const stored = localStorage.getItem(storageKey);
+      setSelectedColumns(stored ? normalizeReportColumns(JSON.parse(stored) as string[]) : defaultReportColumns());
+    } catch {
+      setSelectedColumns(defaultReportColumns());
+    } finally {
+      setColumnsLoaded(true);
+    }
+  }, [storageKey]);
+
+  const changeColumns = React.useCallback(
+    (keys: ReportColumnKey[]) => {
+      const normalized = normalizeReportColumns(keys);
+      setSelectedColumns(normalized);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(normalized));
+      } catch {
+        // Storage unavailable — keep in-memory order.
+      }
+    },
+    [storageKey]
+  );
 
   const reportParams = React.useMemo(() => {
     const params = new URLSearchParams();
@@ -73,7 +109,7 @@ export default function FacultyExportsPage() {
     (async () => {
       try {
         const data = await apiFetch<MarkRow[]>(`/api/marks?${reportParams.toString()}`);
-        if (active) setRows(data);
+        if (active) setRows(data as (FacultyMarkRow & MarkRow)[]);
       } catch (err) {
         if (active) toast.error(err instanceof Error ? err.message : "Failed to load marks");
       }
@@ -83,8 +119,11 @@ export default function FacultyExportsPage() {
     };
   }, [reportParams]);
 
+  const activeColumns = React.useMemo(() => orderedReportColumns(selectedColumns), [selectedColumns]);
+  const table = React.useMemo(() => reportTable(rows.slice(0, 50), activeColumns), [rows, activeColumns]);
+
   async function download(format: ExportFormat) {
-    if (selectedFields.length === 0) {
+    if (selectedColumns.length === 0) {
       toast.error("Select at least one column to include in the report");
       return;
     }
@@ -92,7 +131,7 @@ export default function FacultyExportsPage() {
     try {
       const params = new URLSearchParams(reportParams.toString());
       params.set("format", format);
-      params.set("fields", selectedFields.join(","));
+      params.set("fields", selectedColumns.join(","));
       await downloadFile(`/api/exports/marks?${params.toString()}`, `marks-${selectedExamId || "all"}.${format}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Download failed");
@@ -111,12 +150,12 @@ export default function FacultyExportsPage() {
     <div>
       <PageHeader
         title="Marksheets"
-        description="Download student marks as CSV, Excel, or PDF — for all exams or a specific exam."
+        description="Configure report columns and their order, then download student marks as CSV, Excel, or PDF."
       />
 
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle>Filter & Download</CardTitle>
+          <CardTitle>Filter &amp; Download</CardTitle>
           <CardDescription>Choose an exam to limit the exported records</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -136,7 +175,7 @@ export default function FacultyExportsPage() {
               <Label>Quick download</Label>
               <ExportButtons
                 examId={selectedExamId || undefined}
-                fields={selectedFields.join(",")}
+                fields={selectedColumns.join(",")}
               />
             </div>
           </div>
@@ -179,14 +218,14 @@ export default function FacultyExportsPage() {
             </div>
           </div>
 
-          <MarksColumnSelector selected={selectedFields} onChange={setSelectedFields} />
+          {columnsLoaded && <ReportColumnsPicker columns={selectedColumns} onChange={changeColumns} />}
 
           <div className="grid gap-3 md:grid-cols-3">
             {FORMAT_CARDS.map(({ format, title, description, icon: Icon }) => (
               <button
                 key={format}
                 type="button"
-                disabled={busy !== null || selectedFields.length === 0}
+                disabled={busy !== null || selectedColumns.length === 0}
                 onClick={() => void download(format)}
                 className="flex items-start gap-3 rounded-lg border p-4 text-left transition hover:border-blue-400 hover:bg-blue-50/40 disabled:opacity-60"
               >
@@ -203,15 +242,6 @@ export default function FacultyExportsPage() {
               </button>
             ))}
           </div>
-
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50/60 px-3.5 py-2.5 text-xs text-amber-900">
-            <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600" />
-            <span className="font-medium">Integrity columns included in every CSV, Excel &amp; PDF export:</span>
-            <Badge variant="warning">Tab Switches</Badge>
-            <Badge variant="warning"><Maximize2 className="mr-1 h-3 w-3" /> Fullscreen Exits</Badge>
-            <Badge variant="danger">Auto-Submitted (Violation)</Badge>
-            <Badge variant="outline">Violation Reason</Badge>
-          </div>
         </CardContent>
       </Card>
 
@@ -227,16 +257,16 @@ export default function FacultyExportsPage() {
         </Card>
         <Card className="p-4">
           <p className="text-xs font-medium uppercase text-muted-foreground">Integrity Flags</p>
-          <p className="mt-1 flex items-center gap-2 text-2xl font-bold text-amber-600">
-            {flagged} <ShieldAlert className="h-5 w-5" />
-          </p>
+          <p className="mt-1 text-2xl font-bold text-amber-600">{flagged}</p>
         </Card>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Marks Preview</CardTitle>
-          <CardDescription>First 50 records matching the selected filter</CardDescription>
+          <CardTitle>Marks Report</CardTitle>
+          <CardDescription>
+            First 50 records in the exact column order selected above — matching CSV, Excel &amp; PDF exports.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -251,58 +281,19 @@ export default function FacultyExportsPage() {
             <Table>
               <thead className="bg-slate-50 text-xs uppercase text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Student</th>
-                  <th className="px-4 py-3 font-medium">Exam</th>
-                  <th className="px-4 py-3 font-medium">Score</th>
-                  <th className="px-4 py-3 font-medium">%</th>
-                  <th className="px-4 py-3 font-medium">Result</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium">Tab Switches</th>
-                  <th className="px-4 py-3 font-medium">Fullscreen Exits</th>
-                  <th className="px-4 py-3 font-medium">Auto-Submitted (Violation)</th>
-                  <th className="px-4 py-3 font-medium">Submitted</th>
+                  {table.headers.map((header) => (
+                    <th key={header} className="px-4 py-3 font-medium">{header}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {rows.slice(0, 50).map((row, idx) => (
-                  <tr key={`${row.studentId}-${row.examId}-${idx}`} className="hover:bg-slate-50/50">
-                    <td className="px-4 py-3">
-                      <p className="font-medium text-slate-900">{row.studentName}</p>
-                      <p className="text-xs text-muted-foreground">{row.studentEmail}</p>
-                    </td>
-                    <td className="max-w-[220px] px-4 py-3">
-                      <p className="truncate text-sm">{row.examTitle}</p>
-                      <p className="text-xs text-muted-foreground">{row.subject}</p>
-                    </td>
-                    <td className="px-4 py-3 tabular-nums">{row.score} / {row.totalMarks}</td>
-                    <td className="px-4 py-3 tabular-nums">{row.percentage}%</td>
-                    <td className="px-4 py-3">
-                      <Badge variant={row.isPassed ? "success" : "danger"}>{row.isPassed ? "Pass" : "Fail"}</Badge>
-                    </td>
-                    <td className="px-4 py-3"><StatusBadge status={row.status} /></td>
-                    <td className="px-4 py-3">
-                      <Badge variant={row.tabSwitchCount > 0 ? "danger" : "secondary"}>{row.tabSwitchCount}</Badge>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge variant={(row.fullscreenExitCount ?? 0) > 0 ? "danger" : "secondary"}>
-                        {row.fullscreenExitCount ?? 0}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-3">
-                      {row.autoSubmittedForViolation ? (
-                        <div className="space-y-1">
-                          <Badge variant="danger" className="border-rose-300 bg-rose-100 text-rose-800">
-                            <ShieldAlert className="mr-1 h-3 w-3" /> Yes
-                          </Badge>
-                          {row.violationReason && (
-                            <p className="max-w-[220px] text-[11px] text-rose-700">{row.violationReason}</p>
-                          )}
-                        </div>
-                      ) : (
-                        <Badge variant="secondary">No</Badge>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">{formatDate(row.submittedAt, true)}</td>
+                {table.values.map((values, idx) => (
+                  <tr key={`${rows[idx].studentId}-${rows[idx].examId}-${idx}`} className="hover:bg-slate-50/50">
+                    {values.map((value, colIdx) => (
+                      <td key={colIdx} className="px-4 py-3 text-xs text-slate-800">
+                        {value === "" ? "—" : String(value)}
+                      </td>
+                    ))}
                   </tr>
                 ))}
               </tbody>

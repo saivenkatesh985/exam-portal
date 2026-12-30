@@ -4,7 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
-  AlertTriangle,
   ArrowLeft,
   Award,
   CheckCircle2,
@@ -50,11 +49,8 @@ interface ResultResponse {
     startedAt: string;
     submittedAt: string | null;
     totalScore: number;
+    originalScore?: number | null;
     isPassed: boolean;
-    tabSwitchCount: number;
-    fullscreenExitCount?: number;
-    autoSubmittedForViolation?: boolean;
-    violationReason?: string | null;
   };
   exam: {
     id: string;
@@ -187,17 +183,12 @@ export default function StudentResultDetailPage() {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Badge variant="outline">Attempt #{attempt.attemptNumber}</Badge>
         {attempt.extraMinutes > 0 && <Badge variant="info">Extra time +{attempt.extraMinutes} min</Badge>}
-        {attempt.autoSubmittedForViolation && (
-          <Badge variant="danger" className="gap-1">
-            <AlertTriangle className="h-3 w-3" /> Auto-submitted for violation
-          </Badge>
-        )}
       </div>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Score"
-          value={`${attempt.totalScore} / ${exam.totalMarks}`}
+          label="Original Score"
+          value={`${attempt.originalScore ?? attempt.totalScore} / ${exam.totalMarks}`}
           hint={`Pass marks: ${exam.passMarks}`}
           icon={<Award className="h-5 w-5" />}
         />
@@ -226,30 +217,6 @@ export default function StudentResultDetailPage() {
           </p>
         </Card>
       </div>
-
-      {(attempt.tabSwitchCount > 0 ||
-        (attempt.fullscreenExitCount ?? 0) > 0 ||
-        attempt.autoSubmittedForViolation ||
-        attempt.violationReason) && (
-        <div
-          className={cn(
-            "mb-6 flex items-start gap-3 rounded-lg border p-4 text-sm",
-            attempt.autoSubmittedForViolation
-              ? "border-rose-300 bg-rose-50 text-rose-900"
-              : "border-amber-200 bg-amber-50 text-amber-900"
-          )}
-        >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <div className="space-y-1">
-            <p>
-              <strong>Integrity note:</strong> {attempt.tabSwitchCount} tab switch
-              {attempt.tabSwitchCount === 1 ? "" : "es"} and {attempt.fullscreenExitCount ?? 0} fullscreen exit
-              {(attempt.fullscreenExitCount ?? 0) === 1 ? "" : "s"} were recorded during this attempt.
-            </p>
-            {attempt.violationReason && <p>{attempt.violationReason}</p>}
-          </div>
-        </div>
-      )}
 
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-lg font-semibold text-slate-900">Question Breakdown</h2>

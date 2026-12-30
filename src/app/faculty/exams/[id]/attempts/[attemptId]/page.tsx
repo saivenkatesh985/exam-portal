@@ -31,6 +31,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, Skeleton } from "@/components/ui/misc";
 import { PromptWithBlanks } from "../../../../_components/prompt-with-blanks";
+import { ScorePanel } from "./score-panel";
 import {
   asMatchingOptions,
   asNumberArray,
@@ -52,12 +53,21 @@ type ResponseSheet = ExamAttemptResponseSheet & {
     extraMinutes?: number;
     extraTimeNote?: string | null;
     fullscreenExitCount?: number;
+    extensionOrAiAlertCount?: number;
     autoSubmittedForViolation?: boolean;
     violationReason?: string | null;
+    violationLogJson?: string | null;
+    originalScore?: number | null;
+    violationDeduction?: number | null;
+    facultyAdjustedScore?: number | null;
+    scoreOverrideReason?: string | null;
+    scoreOverriddenAt?: string | null;
   };
   exam: ExamAttemptResponseSheet["exam"] & {
     autoSubmitOnViolation?: boolean;
     maxViolations?: number;
+    enableViolationScoring?: boolean;
+    violationPenaltyPoints?: number;
   };
 };
 
@@ -85,27 +95,29 @@ export default function FacultyAttemptResponsePage() {
   const [statusCode, setStatusCode] = React.useState<number | null>(null);
   const [filter, setFilter] = React.useState<FilterMode>("all");
 
-  React.useEffect(() => {
-    let active = true;
+  const loadSheet = React.useCallback(async (active: () => boolean) => {
     setLoading(true);
     setError(null);
     setStatusCode(null);
-    apiFetch<ResponseSheet>(`/api/exams/${examId}/attempts/${attemptId}`, { silent: true })
-      .then((res) => {
-        if (active) setData(res);
-      })
-      .catch((err: unknown) => {
-        if (!active) return;
-        setStatusCode(err instanceof ApiClientError ? err.status : null);
-        setError(err instanceof Error ? err.message : "Could not load student response sheet");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    try {
+      const res = await apiFetch<ResponseSheet>(`/api/exams/${examId}/attempts/${attemptId}`, { silent: true });
+      if (active()) setData(res);
+    } catch (err: unknown) {
+      if (!active()) return;
+      setStatusCode(err instanceof ApiClientError ? err.status : null);
+      setError(err instanceof Error ? err.message : "Could not load student response sheet");
+    } finally {
+      if (active()) setLoading(false);
+    }
+  }, [examId, attemptId]);
+
+  React.useEffect(() => {
+    let active = true;
+    void loadSheet(() => active);
     return () => {
       active = false;
     };
-  }, [examId, attemptId]);
+  }, [loadSheet]);
 
   if (loading) {
     return (
@@ -228,8 +240,8 @@ export default function FacultyAttemptResponsePage() {
       {/* Summary KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <SummaryCard
-          label="Total Score"
-          value={`${round2(attempt.totalScore)} / ${exam.totalMarks}`}
+          label="Original Score"
+          value={`${round2(attempt.originalScore ?? attempt.totalScore)} / ${exam.totalMarks}`}
           hint={`Pass marks: ${exam.passMarks}`}
           icon={<Award className="h-4 w-4" />}
           tone="blue"
@@ -279,36 +291,12 @@ export default function FacultyAttemptResponsePage() {
         </Card>
       </div>
 
-      {(attempt.tabSwitchCount > 0 ||
-        (attempt.fullscreenExitCount ?? 0) > 0 ||
-        attempt.autoSubmittedForViolation) && (
-        <div
-          className={cn(
-            "flex items-start gap-3 rounded-xl border p-4 text-sm",
-            attempt.autoSubmittedForViolation
-              ? "border-rose-300 bg-rose-50 text-rose-900"
-              : "border-amber-300 bg-amber-50 text-amber-900"
-          )}
-        >
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
-          <div className="space-y-1.5">
-            <p>
-              <strong>Integrity notice:</strong> Tab switches {attempt.tabSwitchCount} · Fullscreen exits{" "}
-              {attempt.fullscreenExitCount ?? 0} recorded during this attempt.
-            </p>
-            {attempt.autoSubmittedForViolation && (
-              <div className="space-y-1">
-                <Badge variant="danger" className="border-rose-300 bg-rose-100 text-rose-800">
-                  <ShieldAlert className="mr-1 h-3 w-3" /> Auto-Submitted for Violation
-                </Badge>
-                {attempt.violationReason && (
-                  <p className="text-xs text-rose-800">{attempt.violationReason}</p>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <ScorePanel
+        attemptId={attempt.id}
+        attempt={attempt}
+        exam={{ totalMarks: exam.totalMarks, enableViolationScoring: exam.enableViolationScoring, violationPenaltyPoints: exam.violationPenaltyPoints }}
+        onSaved={() => void loadSheet(() => true)}
+      />
 
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">

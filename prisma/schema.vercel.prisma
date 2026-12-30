@@ -100,8 +100,10 @@ model Exam {
   resultsPublished       Boolean  @default(false)
   resultReleaseMode      String   @default("MANUAL_PUBLISH") // INSTANT | MANUAL_PUBLISH
   accessKey              String?
-  autoSubmitOnViolation    Boolean  @default(false)
+  autoSubmitOnViolation    Boolean  @default(true)
   maxViolations            Int      @default(3)
+  enableViolationScoring   Boolean  @default(false) // opt-in; OFF by default
+  violationPenaltyPoints   Float    @default(0)
   restrictToGrantedStudents Boolean @default(false)
   isLocked                 Boolean  @default(false)
   createdAt              DateTime @default(now())
@@ -156,8 +158,16 @@ model Attempt {
   isPassed                  Boolean   @default(false)
   tabSwitchCount            Int       @default(0)
   fullscreenExitCount       Int       @default(0)
+  extensionOrAiAlertCount   Int       @default(0)
   autoSubmittedForViolation Boolean   @default(false)
   violationReason           String?
+  violationLogJson          String?
+  originalScore             Float?
+  violationDeduction        Float     @default(0)
+  facultyAdjustedScore      Float?
+  scoreOverrideReason       String?
+  scoreOverriddenById       String?
+  scoreOverriddenAt         DateTime?
   updatedAt                 DateTime  @updatedAt
 
   exam    Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)

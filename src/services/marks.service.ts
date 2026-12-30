@@ -1,10 +1,14 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { getInstructorClassIds } from "@/services/exams.service";
+import { HttpError } from "@/lib/http";
+import { assertExamManageable, getInstructorClassIds } from "@/services/exams.service";
+import { requireSuperiorAdmin } from "@/lib/admin-security";
 import { selectHeadlineAttempt } from "@/lib/attempt-policy";
 import type { MarkRow } from "@/lib/analytics";
 import { round2 } from "@/lib/utils";
 import type { AuthUser } from "@/lib/auth";
+import type { attemptScoreUpdateSchema } from "@/lib/validation";
+import type { z } from "zod";
 
 export interface MarksFilters {
   examId?: string;
@@ -106,6 +110,7 @@ export async function buildMarkRows(filters: MarksFilters, actor: AuthUser): Pro
         select: {
           id: true, title: true, subject: true, totalMarks: true, classId: true,
           maxAttempts: true, attemptScorePolicy: true,
+          enableViolationScoring: true, violationPenaltyPoints: true,
         },
       },
     },
@@ -135,6 +140,13 @@ export async function buildMarkRows(filters: MarksFilters, actor: AuthUser): Pro
       subject: a.exam.subject,
       totalMarks,
       score,
+      originalScore: a.originalScore ?? a.totalScore,
+      violationDeduction: a.violationDeduction,
+      facultyAdjustedScore: a.facultyAdjustedScore,
+      enableViolationScoring: a.exam.enableViolationScoring,
+      violationCount: a.tabSwitchCount + a.fullscreenExitCount + a.extensionOrAiAlertCount,
+      extensionOrAiAlertCount: a.extensionOrAiAlertCount,
+      scoreOverrideReason: a.scoreOverrideReason,
       percentage,
       isPassed: a.isPassed,
       status: a.status,
@@ -175,4 +187,60 @@ export async function buildMarkRows(filters: MarksFilters, actor: AuthUser): Pro
 
 export async function listSubmissions(filters: MarksFilters, actor: AuthUser) {
   return buildMarkRows(filters, actor);
+}
+
+/** Report-only score editing: never modifies originalScore, totalScore, or raw answers. */
+export async function updateAttemptScore(
+  attemptId: string,
+  input: z.infer<typeof attemptScoreUpdateSchema>,
+  actor: AuthUser
+) {
+  const attempt = await prisma.attempt.findUnique({
+    where: { id: attemptId },
+    include: { exam: true },
+  });
+  if (!attempt) throw new HttpError(404, "Attempt not found");
+  if (attempt.status === "IN_PROGRESS") throw new HttpError(400, "Cannot edit the score of an in-progress attempt");
+  if (actor.role === "ADMIN") await requireSuperiorAdmin(actor, "UPDATE_ATTEMPT_SCORE");
+  await assertExamManageable(attempt.examId, actor);
+
+  const facultyAdjustedScore = round2(input.facultyAdjustedScore);
+  const violationDeduction = round2(input.violationDeduction);
+  const reason = input.reason.trim();
+  if (facultyAdjustedScore < 0 || facultyAdjustedScore > attempt.exam.totalMarks) {
+    throw new HttpError(400, `Faculty adjusted score must be between 0 and ${attempt.exam.totalMarks}`);
+  }
+  if (violationDeduction < 0) throw new HttpError(400, "Violation deduction cannot be negative");
+  if (!reason) throw new HttpError(400, "A reason is required");
+
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.attempt.update({
+      where: { id: attemptId },
+      data: {
+        facultyAdjustedScore,
+        violationDeduction,
+        scoreOverrideReason: reason,
+        scoreOverriddenById: actor.id,
+        scoreOverriddenAt: new Date(),
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId: actor.id,
+        action: "ATTEMPT_SCORE_UPDATED",
+        targetType: "Attempt",
+        targetId: attemptId,
+        reason,
+        details: {
+          originalScore: attempt.originalScore ?? attempt.totalScore,
+          previousFacultyAdjustedScore: attempt.facultyAdjustedScore,
+          facultyAdjustedScore,
+          previousViolationDeduction: attempt.violationDeduction,
+          violationDeduction,
+          at: new Date().toISOString(),
+        },
+      },
+    });
+    return updated;
+  });
 }

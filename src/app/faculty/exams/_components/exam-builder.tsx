@@ -98,6 +98,8 @@ const formSchema = z
     accessKey: z.string().max(64),
     autoSubmitOnViolation: z.boolean(),
     maxViolations: z.coerce.number().int().min(1, "Minimum 1 violation").max(20, "Maximum 20 violations"),
+    enableViolationScoring: z.boolean().default(false),
+    violationPenaltyPoints: z.coerce.number().min(0).max(10000).default(0),
     restrictToGrantedStudents: z.boolean(),
     isLocked: z.boolean(),
   })
@@ -188,8 +190,10 @@ export function ExamBuilder({ examId }: { examId?: string }) {
       maxAttempts: 1,
       attemptScorePolicy: "LATEST",
       accessKey: generateAccessKey(8),
-      autoSubmitOnViolation: false,
+      autoSubmitOnViolation: true,
       maxViolations: 3,
+      enableViolationScoring: false,
+      violationPenaltyPoints: 0,
       restrictToGrantedStudents: false,
       isLocked: false,
     },
@@ -227,8 +231,10 @@ export function ExamBuilder({ examId }: { examId?: string }) {
           maxAttempts: examData.maxAttempts === null ? null : (examData.maxAttempts ?? 1),
           attemptScorePolicy: toScorePolicy(examData.attemptScorePolicy),
           accessKey: examData.accessKey ?? "",
-          autoSubmitOnViolation: examData.autoSubmitOnViolation ?? false,
+          autoSubmitOnViolation: examData.autoSubmitOnViolation ?? true,
           maxViolations: examData.maxViolations ?? 3,
+          enableViolationScoring: examData.enableViolationScoring ?? false,
+          violationPenaltyPoints: examData.violationPenaltyPoints ?? 0,
           restrictToGrantedStudents: examData.restrictToGrantedStudents ?? false,
           isLocked: examData.isLocked,
         });
@@ -286,6 +292,8 @@ export function ExamBuilder({ examId }: { examId?: string }) {
         accessKey: values.accessKey.trim().toUpperCase() || null,
         autoSubmitOnViolation: values.autoSubmitOnViolation,
         maxViolations: values.maxViolations,
+        enableViolationScoring: values.enableViolationScoring,
+        violationPenaltyPoints: values.violationPenaltyPoints,
         restrictToGrantedStudents: values.restrictToGrantedStudents,
         isLocked: exam?.isLocked ?? false,
       });
@@ -683,6 +691,27 @@ export function ExamBuilder({ examId }: { examId?: string }) {
                           </p>
                         </div>
                       )}
+                      <div className="mt-3 border-t border-amber-200 pt-3">
+                        <Toggle
+                          label="Opt-in violation scoring (report only)"
+                          description="OFF by default. When enabled, automatically computes a report-only deduction; students still see only their original score."
+                          checked={Boolean(form.watch("enableViolationScoring"))}
+                          onCheckedChange={(v) => form.setValue("enableViolationScoring", v, { shouldDirty: true })}
+                        />
+                        {Boolean(form.watch("enableViolationScoring")) && (
+                          <div className="mt-2 max-w-[220px] space-y-1.5">
+                            <Label htmlFor="violationPenaltyPoints">Penalty points per violation</Label>
+                            <Input
+                              id="violationPenaltyPoints"
+                              type="number"
+                              min={0}
+                              step="0.5"
+                              className="h-9 bg-white"
+                              {...form.register("violationPenaltyPoints")}
+                            />
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>

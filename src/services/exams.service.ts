@@ -204,6 +204,8 @@ export async function createExam(input: CreateExamInput, actor: AuthUser) {
       accessKey: input.accessKey ? input.accessKey.trim().toUpperCase() : null,
       autoSubmitOnViolation: input.autoSubmitOnViolation,
       maxViolations: input.maxViolations,
+      enableViolationScoring: input.enableViolationScoring,
+      violationPenaltyPoints: input.violationPenaltyPoints,
       isLocked: isSuperiorAdmin(actor) ? input.isLocked : false,
     },
   });
@@ -241,6 +243,8 @@ export async function updateExam(id: string, input: UpdateExamInput, actor: Auth
       : {}),
     autoSubmitOnViolation: input.autoSubmitOnViolation,
     maxViolations: input.maxViolations,
+    enableViolationScoring: input.enableViolationScoring,
+    violationPenaltyPoints: input.violationPenaltyPoints,
   };
   if (input.classId !== undefined) {
     data.classGroup = input.classId ? { connect: { id: input.classId } } : { disconnect: true };
@@ -258,8 +262,11 @@ export async function updateExam(id: string, input: UpdateExamInput, actor: Auth
 }
 
 export async function deleteExam(id: string, actor: AuthUser) {
-  await requireSuperiorAdmin(actor, "DELETE_EXAM");
-  await assertExamManageable(id, actor);
+  if (actor.role === "ADMIN") await requireSuperiorAdmin(actor, "DELETE_EXAM");
+  const existing = await assertExamManageable(id, actor);
+  if (actor.role === "FACULTY" && existing.createdById !== actor.id) {
+    throw new HttpError(403, "You can only delete exams you created");
+  }
   await prisma.exam.delete({ where: { id } });
   await logAudit({ actor, action: "EXAM_DELETE", targetType: "Exam", targetId: id });
   return { id, deleted: true };
