@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -122,7 +123,7 @@ export default function ChangePasswordPage() {
   }
 
   return (
-    <div className="grid min-h-screen grid-cols-1 overflow-x-hidden lg:grid-cols-[minmax(0,1fr)_minmax(420px,520px)]">
+    <div className="mrdu-app grid min-h-screen grid-cols-1 overflow-x-hidden bg-slate-50 lg:grid-cols-[minmax(0,1fr)_minmax(420px,520px)]">
       <aside className="relative hidden overflow-hidden bg-gradient-to-br from-[#13294B] via-[#13294B] to-[#0B1B34] px-12 py-14 text-white lg:flex lg:flex-col lg:justify-between">
         <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full border border-[#F05336]/20" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-24 h-[28rem] w-[28rem] rounded-full border border-[#4E8A44]/20" />
@@ -159,10 +160,10 @@ export default function ChangePasswordPage() {
         </div>
 
         <div className="mx-auto w-full max-w-md">
-          <Card className="shadow-lg">
-            <CardHeader>
+          <Card className="rounded-3xl border border-slate-200/80 px-6 py-8 shadow-sm sm:px-8">
+            <CardHeader className="p-0">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                   <KeyRound className="h-5 w-5" />
                 </div>
                 <div>
@@ -297,11 +298,12 @@ export default function ChangePasswordPage() {
 
                   <Button
                     type="submit"
-                    className="h-11 w-full bg-mrdu-coral text-white hover:bg-[#D8462C]"
+                    className="group w-full rounded-xl bg-emerald-600 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 active:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-emerald-500 active:scale-[0.98]"
                     disabled={saving || tooShort || reusesTemp || Boolean(confirmPw && confirmPw !== newPw)}
                   >
-                    {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+                    {saving ? <Loader2 className="h-4 w-4 animate-spin text-white" /> : <CheckCircle2 className="h-4 w-4" />}
                     {saving ? "Updating password…" : "Save New Password"}
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                   </Button>
 
                   {me && !me.user.mustChangePassword && (

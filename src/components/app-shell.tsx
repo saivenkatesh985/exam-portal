@@ -109,19 +109,15 @@ export function AppShell({
   }
 
   const sidebar = (
-    <div className="flex h-full flex-col bg-slate-900 text-slate-200">
-      <div className="flex h-16 items-center gap-2.5 border-b border-slate-800 px-5">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white p-0.5">
-          <UniversityLogo size="sm" compact className="rounded-md" />
-        </div>
+    <div className="flex h-full flex-col border-r border-slate-200/80 bg-white">
+      <div className="flex h-16 items-center gap-3 border-b border-slate-200/80 px-5">
+        <UniversityLogo size="sm" className="rounded-xl" />
         <div className="min-w-0">
-          <span className="block text-xs font-semibold uppercase tracking-wider text-blue-400">
-            MRDU
-          </span>
-          <span className="block text-base font-bold leading-tight tracking-tight text-white">Exam Portal</span>
+          <span className="block text-[10px] font-bold uppercase tracking-wider text-emerald-600">MRDU</span>
+          <span className="block text-sm font-extrabold leading-tight tracking-tight text-slate-900">Academic Portal</span>
         </div>
         {isCoAdmin && (
-          <span className="ml-auto rounded-md border border-amber-400/50 bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
+          <span className="ml-auto rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
             CO-ADMIN
           </span>
         )}
@@ -136,54 +132,66 @@ export function AppShell({
               href={item.href}
               onClick={() => setOpen(false)}
               className={cn(
-                "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
-                active ? "bg-blue-600 text-white shadow-sm" : "text-slate-300 hover:bg-slate-800 hover:text-white"
+                "group flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors",
+                active
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-700 shadow-xs"
+                  : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-900"
               )}
             >
-              <Icon className="h-4 w-4 shrink-0" />
-              {item.label}
+              <Icon className={cn("h-4 w-4 shrink-0 transition-transform group-hover:scale-105", active ? "text-emerald-600" : "text-slate-400")} />
+              <span className="truncate">{item.label}</span>
             </Link>
           );
         })}
       </nav>
-      <div className="border-t border-slate-800 p-4">
+      <div className="border-t border-slate-200/80 p-4">
+        <div className="mb-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">
+              {initials(user.name)}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold text-slate-900">{user.name}</p>
+              <p className="truncate text-[10px] font-bold uppercase tracking-wider text-emerald-600">
+                {isCoAdmin ? "CO-ADMIN" : user.role === "ADMIN" ? "PRIMARY ADMIN" : user.role}
+              </p>
+              {(profile?.rollNo || profile?.studentClass || profile?.section) && (
+                <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-slate-500">
+                  {profile?.rollNo && (
+                    <span className="font-code text-[10px] font-semibold text-slate-600">
+                      {user.role === "FACULTY" ? "ID" : "Roll"}: {profile.rollNo}
+                    </span>
+                  )}
+                  {profile?.studentClass && <span>{profile.studentClass}</span>}
+                  {profile?.section && <span>{profile.section}</span>}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
         <div className="mb-3 flex justify-center">
           <ThemeSwitcher compact />
         </div>
-        <div className="mb-3 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-500/20 text-xs font-semibold text-blue-200">
-            {initials(user.name)}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-white">{user.name}</p>
-            <p className="truncate text-xs text-slate-400">
-              {isCoAdmin ? "CO-ADMIN" : user.role === "ADMIN" ? "PRIMARY ADMIN" : user.role}
-            </p>
-            {(profile?.rollNo || profile?.studentClass || profile?.section) && (
-              <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-slate-400">
-                {profile?.rollNo && (
-                  <span>{user.role === "FACULTY" ? "Faculty ID" : "Roll No"}: {profile.rollNo}</span>
-                )}
-                {profile?.studentClass && <span>Branch: {profile.studentClass}</span>}
-                {profile?.section && <span>Section: {profile.section}</span>}
-              </div>
-            )}
-          </div>
-        </div>
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           {(user.role === "STUDENT" || user.role === "FACULTY") && (
             <Link href="/profile" onClick={() => setOpen(false)} className="block">
-              <Button variant="ghost" size="sm" className="w-full justify-start text-slate-300 hover:bg-slate-800 hover:text-white">
+              <Button variant="ghost" size="sm" className="w-full justify-start rounded-xl text-slate-600 hover:bg-emerald-50 hover:text-emerald-700">
                 <ShieldCheck className="h-3.5 w-3.5" /> Profile &amp; Security
               </Button>
             </Link>
           )}
           <Link href="/change-password" onClick={() => setOpen(false)} className="block">
-            <Button variant="ghost" size="sm" className="w-full justify-start text-slate-300 hover:bg-slate-800 hover:text-white">
+            <Button variant="ghost" size="sm" className="w-full justify-start rounded-xl text-slate-600 hover:bg-emerald-50 hover:text-emerald-700">
               <KeyRound className="h-3.5 w-3.5" /> Change Password
             </Button>
           </Link>
-          <Button variant="secondary" size="sm" className="w-full bg-slate-800 text-slate-100 hover:bg-slate-700" onClick={logout} disabled={loggingOut}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full rounded-xl border-slate-200 text-slate-700 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
+            onClick={logout}
+            disabled={loggingOut}
+          >
             <LogOut className="h-3.5 w-3.5" /> {loggingOut ? "Signing out…" : "Sign out"}
           </Button>
         </div>
@@ -192,32 +200,35 @@ export function AppShell({
   );
 
   return (
-    <div className="flex min-h-screen">
-      {!examLockActive && <aside className="hidden w-60 shrink-0 lg:block print:hidden">{sidebar}</aside>}
+    <div className="mrdu-app flex min-h-screen bg-slate-50">
+      {!examLockActive && <aside className="hidden w-64 shrink-0 lg:block print:hidden">{sidebar}</aside>}
       {!examLockActive && open && (
-        <div className="fixed inset-0 z-50 lg:hidden print:hidden">
-          <div className="absolute inset-0 bg-slate-950/60" onClick={() => setOpen(false)} />
-          <div className="relative h-full w-64">
-            <button className="absolute right-2 top-3 z-10 text-white" onClick={() => setOpen(false)} aria-label="Close menu">
-              <X className="h-5 w-5" />
+        <div className="fixed inset-0 z-50 animate-fade-in lg:hidden print:hidden">
+          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs" onClick={() => setOpen(false)} />
+          <div className="relative h-full w-64 animate-zoom-in-95">
+            <button className="absolute right-2 top-3 z-10 rounded-lg bg-slate-100 p-1.5 text-slate-600 hover:bg-slate-200" onClick={() => setOpen(false)} aria-label="Close menu">
+              <X className="h-4 w-4" />
             </button>
             {sidebar}
           </div>
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between gap-3 border-b bg-white px-4 print:hidden">
-          <div className="flex min-w-0 items-center gap-2 font-semibold lg:hidden">
-            <UniversityLogo size="sm" compact className="rounded-md" />
-            <span className="truncate text-sm">MRDU Exam Portal</span>
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-md print:hidden">
+          <div className="flex min-w-0 items-center gap-2.5 font-semibold lg:hidden">
+            <UniversityLogo size="sm" className="rounded-xl" />
+            <div className="min-w-0">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-emerald-600">MRDU</span>
+              <span className="block truncate text-sm font-extrabold tracking-tight text-slate-900">Academic Portal</span>
+            </div>
             {isCoAdmin && (
-              <span className="shrink-0 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+              <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
                 CO-ADMIN
               </span>
             )}
           </div>
-          <div className="ml-auto flex items-center gap-2">
-            <span className="hidden truncate text-xs text-muted-foreground sm:inline">
+          <div className="ml-auto flex items-center gap-2.5">
+            <span className="hidden truncate text-xs font-semibold text-slate-600 sm:inline">
               {user.name}
             </span>
             <ThemeSwitcher compact />
@@ -230,6 +241,7 @@ export function AppShell({
                   disabled={loggingOut}
                   aria-label="Sign out"
                   title="Sign out"
+                  className="rounded-xl border-slate-200 text-slate-700 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
                 >
                   <LogOut className="h-4 w-4" />
                   <span className="hidden sm:inline">{loggingOut ? "Signing out…" : "Sign out"}</span>
@@ -237,7 +249,7 @@ export function AppShell({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="lg:hidden"
+                  className="rounded-xl text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 lg:hidden"
                   onClick={() => setOpen(true)}
                   aria-label="Open menu"
                 >

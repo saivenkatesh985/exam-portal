@@ -41,6 +41,57 @@ const config: Config = {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      fontFamily: {
+        sans: [
+          '"Plus Jakarta Sans"',
+          "-apple-system",
+          "BlinkMacSystemFont",
+          '"Segoe UI"',
+          "Roboto",
+          "Helvetica",
+          "Arial",
+          "sans-serif",
+        ],
+        mono: [
+          "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
+          "Monaco",
+          "Consolas",
+          "monospace",
+        ],
+      },
+      keyframes: {
+        "fade-in": { from: { opacity: "0" }, to: { opacity: "1" } },
+        "zoom-in-95": {
+          from: { opacity: "0", transform: "scale(.95)" },
+          to: { opacity: "1", transform: "scale(1)" },
+        },
+        "slide-in-from-top-3": {
+          from: { opacity: "0", transform: "translateY(-.75rem)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        "slide-in-from-bottom-4": {
+          from: { opacity: "0", transform: "translateY(1rem)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        marquee: {
+          from: { transform: "translateX(-50%)" },
+          to: { transform: "translateX(0)" },
+        },
+        "marquee-rtl": {
+          from: { transform: "translateX(0)" },
+          to: { transform: "translateX(-50%)" },
+        },
+      },
+      animation: {
+        "fade-in": "fade-in 150ms cubic-bezier(.4,0,.2,1) both",
+        "zoom-in-95": "zoom-in-95 150ms cubic-bezier(.4,0,.2,1) both",
+        "slide-in-from-top-3": "slide-in-from-top-3 200ms cubic-bezier(.4,0,.2,1) both",
+        "slide-in-from-bottom-4": "slide-in-from-bottom-4 200ms cubic-bezier(.4,0,.2,1) both",
+        marquee: "marquee 100s linear infinite",
+        "marquee-rtl": "marquee-rtl 100s linear infinite",
+      },
     },
   },
   plugins: [],

@@ -15,8 +15,8 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
-        {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-[28px]">{title}</h1>
+        {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -37,20 +37,20 @@ export function KpiCard({
   tone?: "default" | "success" | "warning" | "danger";
 }) {
   const tones = {
-    default: "text-blue-600 bg-blue-50",
-    success: "text-emerald-600 bg-emerald-50",
+    default: "text-emerald-600 bg-emerald-50",
+    success: "text-emerald-700 bg-emerald-100",
     warning: "text-amber-600 bg-amber-50",
     danger: "text-rose-600 bg-rose-50",
   };
   return (
-    <Card className="p-5">
-      <div className="flex items-start justify-between">
+    <Card className="rounded-2xl border-slate-200/80 p-5 shadow-sm">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-          <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900">{value}</p>
-          {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{label}</p>
+          <p className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{value}</p>
+          {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
         </div>
-        {icon && <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${tones[tone]}`}>{icon}</div>}
+        {icon && <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tones[tone]}`}>{icon}</div>}
       </div>
     </Card>
   );
