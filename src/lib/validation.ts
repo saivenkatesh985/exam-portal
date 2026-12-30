@@ -303,7 +303,7 @@ export const bulkImportRowSchema = z.object({
   marksSchema: jsonValue.optional().nullable(),
   acceptedBlanks: jsonValue.optional().nullable(),
   partialCredit: z.boolean().optional(),
-  marks: z.coerce.number().positive().max(1000).default(1),
+  marks: z.coerce.number().min(0).max(1000).default(1),
   negativeMarks: z.coerce.number().min(0).max(1000).default(0),
   difficulty: z.enum(DIFFICULTIES).default("MEDIUM"),
   subject: z.string().trim().max(100).optional(),

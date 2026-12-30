@@ -6,6 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "MRDU Exam Portal",
   description: "Role-based online examination, grading and analytics portal for MRDU.",
+  icons: { icon: "/images/mrdu-logo.png" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

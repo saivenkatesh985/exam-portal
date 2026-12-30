@@ -204,7 +204,7 @@ export function AppShell({
         <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
           <UniversityLogo size="header" />
           <div className="min-w-0">
-            <h1 className="text-[13px] sm:text-base font-bold text-slate-900 leading-tight truncate whitespace-nowrap">{roleTitle}</h1>
+            <h1 className="text-[13px] sm:text-sm lg:text-base font-bold text-slate-900 leading-tight truncate whitespace-nowrap">{roleTitle}</h1>
             <p className="hidden sm:block text-xs text-slate-500 font-medium truncate">
               {displayClass ? `${displayClass} • Exam & Analytics Portal` : "MRDU • Examination & Analytics Portal"}
             </p>
@@ -247,7 +247,7 @@ export function AppShell({
             </div>
             <div className="text-left leading-tight">
               <div className="text-xs font-bold text-slate-900 truncate max-w-[150px]">{user.name}</div>
-              <div className="text-[11px] font-semibold text-slate-500 font-mono uppercase">{displayId}</div>
+              <div className="text-[11px] font-semibold text-slate-500 font-mono uppercase max-w-[130px] lg:max-w-[160px] truncate">{displayId}</div>
             </div>
           </div>
 

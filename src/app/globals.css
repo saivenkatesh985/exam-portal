@@ -45,7 +45,7 @@
     background-color: #10B981;
     color: #FFFFFF;
   }
-  h1, h2, h3, h4 {
+  :where(h1, h2, h3, h4) {
     @apply tracking-tight text-slate-900;
   }
 }
@@ -139,6 +139,10 @@
   from { opacity: 0; transform: scale(.95); }
   to { opacity: 1; transform: scale(1); }
 }
+@keyframes dialog-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.95); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
 @keyframes slide-in-from-top-3 {
   from { opacity: 0; transform: translateY(-.75rem); }
   to { opacity: 1; transform: translateY(0); }
@@ -158,6 +162,7 @@
 
 .animate-fade-in { animation: fade-in 150ms cubic-bezier(.4, 0, .2, 1) both; }
 .animate-zoom-in-95 { animation: zoom-in-95 150ms cubic-bezier(.4, 0, .2, 1) both; }
+.animate-dialog-in { animation: dialog-in 150ms cubic-bezier(.4, 0, .2, 1) both; }
 .animate-slide-in-from-top-3 { animation: slide-in-from-top-3 200ms cubic-bezier(.4, 0, .2, 1) both; }
 .animate-slide-in-from-bottom-4 { animation: slide-in-from-bottom-4 200ms cubic-bezier(.4, 0, .2, 1) both; }
 .marquee-track-ltr { will-change: transform; animation: marquee-ltr 100s linear infinite; display: flex; flex-shrink: 0; }

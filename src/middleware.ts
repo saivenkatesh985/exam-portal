@@ -14,6 +14,11 @@ export async function middleware(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const session = token ? await verifySession(token) : null;
 
+  // Guest landing page (signed-in users are redirected by src/app/page.tsx).
+  if (pathname === "/") {
+    return NextResponse.next();
+  }
+
   // Zero-email self-service reset must be reachable before sign-in.
   if (pathname === "/api/auth/forgot-password/totp-reset") {
     return NextResponse.next();

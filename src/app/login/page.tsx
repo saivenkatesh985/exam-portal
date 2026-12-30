@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Eye,
@@ -318,10 +319,10 @@ export default function LoginPage() {
       </div>
 
       <Dialog open={recoveryOpen} onOpenChange={setRecoveryOpen}>
-        <DialogContent className="max-w-md rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-sm animate-zoom-in-95">
-          <DialogHeader>
+        <DialogContent className="max-w-md">
+          <DialogHeader className="space-y-1">
             <DialogTitle className="flex items-center gap-2 text-xl font-extrabold text-slate-900">
-              <Smartphone className="h-5 w-5 text-emerald-600" /> Forgot / Reset Password
+              <Smartphone className="w-5 h-5 shrink-0 text-emerald-600" /> Forgot / Reset Password
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
               Students &amp; Faculty with a linked Authenticator App can reset their password without email.
@@ -330,27 +331,28 @@ export default function LoginPage() {
 
           <div aria-live="polite" role="alert">
             {resetError && (
-              <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-800">
-                {resetError}
+              <div className="mb-4 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-start gap-3 text-xs leading-relaxed">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{resetError}</span>
               </div>
             )}
             {resetSuccess && (
-              <div className="mb-3 flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs text-emerald-900">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              <div className="mb-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-start gap-3 text-xs leading-relaxed">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>Your password has been reset. Sign in with your new password.</span>
               </div>
             )}
           </div>
 
           {!resetSuccess && (
-            <form onSubmit={submitTotpReset} className="space-y-3" noValidate>
-              <div className="space-y-1.5">
-                <Label htmlFor="reset-identifier">Email or Roll No</Label>
-                <div className="relative">
-                  <User2 className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Input
+            <form onSubmit={submitTotpReset} className="space-y-5" noValidate>
+              <div>
+                <label htmlFor="reset-identifier" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Email or Roll No</label>
+                <div className="relative rounded-xl shadow-sm">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400"><User2 className="w-4 h-4" /></div>
+                  <input
                     id="reset-identifier"
-                    className="h-10 pl-9"
+                    className="block w-full pl-10 pr-3 py-2.5 bg-slate-50/50 border border-slate-200 rounded-xl text-sm placeholder-slate-400 font-mono uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
                     autoComplete="username"
                     placeholder="e.g. 25EU05R0001 or your email"
                     value={resetIdentifier}
@@ -360,28 +362,32 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="reset-code">6-Digit Authenticator Code (or Recovery Code)</Label>
-                <Input
-                  id="reset-code"
-                  className="h-10 font-mono tracking-wider"
-                  inputMode="text"
-                  autoComplete="one-time-code"
-                  placeholder="123456 or XXXX-XXXX"
-                  value={resetCode}
-                  onChange={(e) => setResetCode(e.target.value)}
-                  disabled={resetSaving}
-                />
+              <div>
+                <label htmlFor="reset-code" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">6-Digit Authenticator Code (or Recovery Code)</label>
+                <div className="relative rounded-xl shadow-sm">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400"><Smartphone className="w-4 h-4" /></div>
+                  <input
+                    id="reset-code"
+                    className="block w-full pl-10 pr-3 py-2.5 bg-slate-50/50 border border-slate-200 rounded-xl text-sm placeholder-slate-400 font-mono uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                    inputMode="text"
+                    autoComplete="one-time-code"
+                    placeholder="123456 or XXXX-XXXX"
+                    value={resetCode}
+                    onChange={(e) => setResetCode(e.target.value)}
+                    disabled={resetSaving}
+                  />
+                </div>
+                <p className="text-[11px] text-slate-400 mt-1.5">Use the current 6-digit code or an unused one-time recovery code.</p>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="reset-new-password">New Password</Label>
-                <div className="relative">
-                  <LockKeyhole className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Input
+              <div>
+                <label htmlFor="reset-new-password" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">New Password</label>
+                <div className="relative rounded-xl shadow-sm">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400"><LockKeyhole className="w-4 h-4" /></div>
+                  <input
                     id="reset-new-password"
                     type={showResetNew ? "text" : "password"}
-                    className="h-10 pl-9 pr-11"
+                    className="block w-full pl-10 pr-11 py-2.5 bg-slate-50/50 border border-slate-200 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
                     autoComplete="new-password"
                     placeholder="At least 6 characters"
                     value={resetNewPassword}
@@ -391,22 +397,22 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowResetNew((s) => !s)}
-                    className="absolute right-2 top-2 rounded-md p-1.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600"
                     aria-label={showResetNew ? "Hide new password" : "Show new password"}
                   >
-                    {showResetNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showResetNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="reset-confirm-password">Confirm Password</Label>
-                <div className="relative">
-                  <LockKeyhole className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Input
+              <div>
+                <label htmlFor="reset-confirm-password" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Confirm Password</label>
+                <div className="relative rounded-xl shadow-sm">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400"><LockKeyhole className="w-4 h-4" /></div>
+                  <input
                     id="reset-confirm-password"
                     type={showResetConfirm ? "text" : "password"}
-                    className="h-10 pl-9 pr-11"
+                    className="block w-full pl-10 pr-11 py-2.5 bg-slate-50/50 border border-slate-200 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
                     autoComplete="new-password"
                     placeholder="Re-enter your new password"
                     value={resetConfirm}
@@ -416,36 +422,32 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowResetConfirm((s) => !s)}
-                    className="absolute right-2 top-2 rounded-md p-1.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600"
                     aria-label={showResetConfirm ? "Hide confirmation" : "Show confirmation"}
                   >
-                    {showResetConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showResetConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
 
-              <Button
+              <button
                 type="submit"
-                className="w-full flex justify-center items-center gap-2 py-3 px-4 rounded-xl shadow-sm text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500"
                 disabled={resetSaving}
+                className="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-all cursor-pointer disabled:opacity-50 active:scale-[0.98]"
               >
-                {resetSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-                {resetSaving ? "Verifying & Resetting…" : "Verify & Reset Password"}
-              </Button>
+                {resetSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
+                <span>{resetSaving ? "Verifying & Resetting..." : "Verify & Reset Password"}</span>
+              </button>
 
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-600">
-                <p>
-                  Haven&apos;t linked an Authenticator App or lost your phone? Contact your Admin or Co-Admin for a temporary reset.
-                </p>
-                <p className="mt-1 text-slate-400">
-                  Co-Admin resets require a single-use 6-digit code valid for 15 minutes, issued by the Primary Administrator. Administrator password changes require server-side Admin Access Code verification.
-                </p>
+                <p>Haven&apos;t linked an Authenticator App or lost your phone? Contact your Admin or Co-Admin for a temporary reset.</p>
+                <p className="mt-1 text-slate-400">Co-Admin resets require a single-use 6-digit code valid for 15 minutes, issued by the Primary Administrator. Administrator password changes require server-side Admin Access Code verification.</p>
               </div>
             </form>
           )}
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRecoveryOpen(false)}>
+          <DialogFooter className="mt-4">
+            <Button variant="outline" onClick={() => setRecoveryOpen(false)} className="rounded-xl border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
               <X className="h-4 w-4" /> {resetSuccess ? "Sign In" : "Close"}
             </Button>
           </DialogFooter>

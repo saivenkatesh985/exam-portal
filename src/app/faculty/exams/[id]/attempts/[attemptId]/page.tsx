@@ -170,21 +170,21 @@ export default function FacultyAttemptResponsePage() {
 
   return (
     <div className="space-y-6">
-      {/* Enhanced Hero Header */}
-      <div className="overflow-hidden rounded-2xl border bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 p-6 text-white shadow-lg print:rounded-none print:border-b print:bg-white print:p-0 print:pb-4 print:text-slate-900 print:shadow-none">
+      {/* Reference-matching light emerald/slate hero header */}
+      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 text-slate-800 shadow-xs print:rounded-none print:border-b print:p-0 print:pb-4 print:shadow-none">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <div className="mb-2 flex flex-wrap items-center gap-2 print:hidden">
               <Link
                 href={`/faculty/exams/${examId}/grading`}
-                className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-blue-100 transition hover:bg-white/20"
+                className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-700"
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> Grading Queue
               </Link>
-              <Badge variant="outline" className="border-white/20 bg-white/10 text-white">
+              <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">
                 {exam.subject}
               </Badge>
-              <Badge variant="outline" className="border-white/20 bg-white/10 text-blue-100">
+              <Badge variant="secondary" className="bg-slate-100 text-slate-600">
                 Read-Only Response Sheet
               </Badge>
               {attempt.autoSubmittedForViolation && (
@@ -193,14 +193,14 @@ export default function FacultyAttemptResponsePage() {
                 </Badge>
               )}
             </div>
-            <h1 className="text-2xl font-bold tracking-tight print:text-xl">{exam.title}</h1>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-blue-100 print:text-slate-700">
-              <span className="inline-flex items-center gap-1.5 font-medium text-white print:text-slate-900">
-                <User2 className="h-4 w-4" /> {student.name}
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 print:text-xl">{exam.title}</h1>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-500 print:text-slate-700">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900 print:text-slate-900">
+                <User2 className="h-4 w-4 text-slate-400" /> {student.name}
               </span>
-              <span className="text-xs opacity-90">{student.email}</span>
+              <span className="text-xs">{student.email}</span>
               {studentMeta && (
-                <span className="rounded-md bg-white/10 px-2 py-0.5 text-xs font-medium text-white print:border print:bg-slate-100 print:text-slate-800">
+                <span className="rounded-lg bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-700 border border-slate-200">
                   {studentMeta}
                 </span>
               )}
@@ -209,16 +209,16 @@ export default function FacultyAttemptResponsePage() {
 
           <div className="flex flex-wrap items-center gap-2 print:hidden">
             <Button
-              variant="secondary"
+              variant="outline"
               size="sm"
-              className="bg-white/15 text-white hover:bg-white/25"
+              className="rounded-xl border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
               onClick={() => window.print()}
             >
               <Printer className="h-4 w-4" /> Print / Export
             </Button>
             {attempt.status !== "IN_PROGRESS" && (
               <Link href={`/faculty/exams/${examId}/grading?attemptId=${attempt.id}`}>
-                <Button size="sm" className="bg-blue-500 text-white hover:bg-blue-400">
+                <Button size="sm" className="rounded-xl bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 active:bg-emerald-800">
                   <FilePenLine className="h-4 w-4" /> Edit Marks / Grade
                 </Button>
               </Link>
