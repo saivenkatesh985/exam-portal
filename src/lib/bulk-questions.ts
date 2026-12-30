@@ -1,5 +1,12 @@
 import * as XLSX from "xlsx";
 import type { Difficulty, QuestionType } from "@/lib/validation";
+import { normalizeOptionKeys } from "@/lib/marks-schema";
+import {
+  MCQ_MULTIPLE_SHEET,
+  parseMarksSchemaFromRow,
+  validateMcqMultipleRow,
+  type FieldError,
+} from "@/lib/question-import-templates";
 
 const STOPWORDS = new Set([
   "a", "an", "the", "is", "are", "was", "were", "be", "been", "being", "of", "to", "in", "on", "at",
@@ -79,6 +86,9 @@ export interface ParsedBulkRow {
   prompt: string;
   options?: unknown;
   correctAnswer?: unknown;
+  correctOptions?: unknown;
+  marksSchema?: unknown;
+  fieldErrors?: FieldError[];
   acceptedBlanks?: unknown;
   partialCredit?: boolean;
   marks: number;
@@ -95,7 +105,10 @@ export interface ParsedBulkRow {
 
 const TYPE_ALIASES: Record<string, QuestionType> = {
   mcq_single: "MCQ_SINGLE", mcq: "MCQ_SINGLE", single: "MCQ_SINGLE", single_choice: "MCQ_SINGLE", mcqsingle: "MCQ_SINGLE",
-  mcq_multi: "MCQ_MULTI", multi: "MCQ_MULTI", multiple: "MCQ_MULTI", multiple_choice: "MCQ_MULTI", mcqmulti: "MCQ_MULTI",
+  mcq_multi: "MCQ_MULTI", multi: "MCQ_MULTI", mcqmulti: "MCQ_MULTI",
+  mcq_multiple: "MCQ_MULTIPLE", multiple_choice: "MCQ_MULTIPLE", multiple: "MCQ_MULTIPLE",
+  multiselect: "MCQ_MULTIPLE", "multiple_select": "MCQ_MULTIPLE", "select_all": "MCQ_MULTIPLE",
+  "select_all_that_apply": "MCQ_MULTIPLE", mcqmultiple: "MCQ_MULTIPLE",
   fill_blank: "FILL_BLANK", fill: "FILL_BLANK", fill_in_the_blank: "FILL_BLANK", blanks: "FILL_BLANK", fillblank: "FILL_BLANK",
   true_false: "TRUE_FALSE", tf: "TRUE_FALSE", "true/false": "TRUE_FALSE", truefalse: "TRUE_FALSE", boolean: "TRUE_FALSE",
   short_answer: "SHORT_ANSWER", short: "SHORT_ANSWER", "short answer": "SHORT_ANSWER", shortanswer: "SHORT_ANSWER",
@@ -185,7 +198,7 @@ function normalizeHeader(key: unknown): string {
 /** Parses a .csv, .xlsx or .xls ArrayBuffer into normalized question row payloads (max 500 rows). */
 export function parseBulkWorkbook(buffer: ArrayBuffer | Uint8Array, sourceName = "upload"): ParsedBulkRow[] {
   const wb = XLSX.read(buffer, { type: "array", cellDates: false });
-  const sheet = wb.Sheets[wb.SheetNames[0]];
+  const sheet = wb.Sheets[MCQ_MULTIPLE_SHEET] ?? wb.Sheets[wb.SheetNames[0]];
   if (!sheet) throw new Error("Workbook has no sheets");
   const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: "", blankrows: false });
   if (matrix.length < 2) throw new Error("File must contain a header row and at least one data row");
@@ -196,7 +209,7 @@ export function parseBulkWorkbook(buffer: ArrayBuffer | Uint8Array, sourceName =
   const iType = idx("type", "questiontype");
   const iPrompt = idx("prompt", "question", "questiontext");
   const iOptions = idx("options", "optionlist");
-  const iCorrect = idx("correctanswer", "answer", "answers");
+  const iCorrect = idx("correctanswer", "correctoptions", "answer", "answers");
   const iAccepted = idx("acceptedblanks", "acceptedanswers");
   const iPartial = idx("partialcredit");
   const iMarks = idx("marks", "mark");
@@ -247,7 +260,15 @@ export function parseBulkWorkbook(buffer: ArrayBuffer | Uint8Array, sourceName =
     if (!Number.isFinite(negativeMarks) || negativeMarks < 0) errors.push("Negative marks must be >= 0");
 
     let correctAnswer: unknown = null;
-    if (type) {
+    let correctOptions: unknown = undefined;
+    const fieldErrors: FieldError[] = [];
+    if (type === "MCQ_MULTIPLE") {
+      const rawCorrect = get(iCorrect);
+      correctOptions = normalizeOptionKeys(rawCorrect, options);
+      correctAnswer = correctOptions;
+      fieldErrors.push(...validateMcqMultipleRow({ rowNumber: r + 1, options, correctAnswer: rawCorrect, marks }));
+      errors.push(...fieldErrors.map((e) => e.message));
+    } else if (type) {
       correctAnswer = parseCorrectAnswer(type, get(iCorrect), Array.isArray(options) ? (options as string[]) : [], warnings);
       if (type === "MCQ_SINGLE" && correctAnswer === null) errors.push("MCQ_SINGLE requires a valid correctAnswer (A/B/C/D, 1-4, or option text)");
       if (type === "MCQ_MULTI" && Array.isArray(correctAnswer) && correctAnswer.length === 0) errors.push("MCQ_MULTI requires at least one correct option");
@@ -274,6 +295,9 @@ export function parseBulkWorkbook(buffer: ArrayBuffer | Uint8Array, sourceName =
       prompt,
       options,
       correctAnswer,
+      correctOptions,
+      marksSchema: parseMarksSchemaFromRow(row),
+      fieldErrors: fieldErrors.length ? fieldErrors : undefined,
       acceptedBlanks,
       partialCredit,
       marks: Number.isFinite(marks) ? marks : 1,

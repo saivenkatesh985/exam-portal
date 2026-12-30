@@ -5,11 +5,13 @@ import { Download, FileSpreadsheet, FileText, Table2 } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch, downloadFile } from "@/lib/api";
 import {
+  SCORING_MODES,
   defaultReportColumns,
-  normalizeReportColumns,
   orderedReportColumns,
   reportTable,
+  sanitizeColumnOrder,
   type ReportColumnKey,
+  type ScoringMode,
 } from "@/lib/report-columns";
 import { PageHeader } from "@/components/shared";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -42,6 +44,7 @@ export default function FacultyExportsPage() {
   const [busy, setBusy] = React.useState<ExportFormat | null>(null);
   const [selectedColumns, setSelectedColumns] = React.useState<ReportColumnKey[]>(defaultReportColumns());
   const [columnsLoaded, setColumnsLoaded] = React.useState(false);
+  const [scoringMode, setScoringMode] = React.useState<ScoringMode>("ORIGINAL");
   const [resultFilter, setResultFilter] = React.useState<"ALL" | "PASS" | "FAIL">("ALL");
   const [searchText, setSearchText] = React.useState("");
   const [sortBy, setSortBy] = React.useState("rollNo");
@@ -73,7 +76,7 @@ export default function FacultyExportsPage() {
     setColumnsLoaded(false);
     try {
       const stored = localStorage.getItem(storageKey);
-      setSelectedColumns(stored ? normalizeReportColumns(JSON.parse(stored) as string[]) : defaultReportColumns());
+      setSelectedColumns(stored ? sanitizeColumnOrder(JSON.parse(stored) as string[]) : defaultReportColumns());
     } catch {
       setSelectedColumns(defaultReportColumns());
     } finally {
@@ -83,7 +86,7 @@ export default function FacultyExportsPage() {
 
   const changeColumns = React.useCallback(
     (keys: ReportColumnKey[]) => {
-      const normalized = normalizeReportColumns(keys);
+      const normalized = sanitizeColumnOrder(keys);
       setSelectedColumns(normalized);
       try {
         localStorage.setItem(storageKey, JSON.stringify(normalized));
@@ -120,7 +123,10 @@ export default function FacultyExportsPage() {
   }, [reportParams]);
 
   const activeColumns = React.useMemo(() => orderedReportColumns(selectedColumns), [selectedColumns]);
-  const table = React.useMemo(() => reportTable(rows.slice(0, 50), activeColumns), [rows, activeColumns]);
+  const table = React.useMemo(
+    () => reportTable(rows.slice(0, 50), activeColumns, { scoringMode }),
+    [rows, activeColumns, scoringMode]
+  );
 
   async function download(format: ExportFormat) {
     if (selectedColumns.length === 0) {
@@ -132,6 +138,7 @@ export default function FacultyExportsPage() {
       const params = new URLSearchParams(reportParams.toString());
       params.set("format", format);
       params.set("fields", selectedColumns.join(","));
+      params.set("scoringMode", scoringMode);
       await downloadFile(`/api/exports/marks?${params.toString()}`, `marks-${selectedExamId || "all"}.${format}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Download failed");
@@ -176,6 +183,7 @@ export default function FacultyExportsPage() {
               <ExportButtons
                 examId={selectedExamId || undefined}
                 fields={selectedColumns.join(",")}
+                scoringMode={scoringMode}
               />
             </div>
           </div>
@@ -214,6 +222,29 @@ export default function FacultyExportsPage() {
               <Select id="faculty-report-sort-dir" value={sortDir} onChange={(e) => setSortDir(e.target.value as "asc" | "desc")}>
                 <option value="asc">Ascending (A → Z / Low → High)</option>
                 <option value="desc">Descending (Z → A / High → Low)</option>
+              </Select>
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-[#13294B]/20 bg-[#13294B]/5 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <Label htmlFor="scoring-mode" className="text-xs font-semibold text-mrdu-navy">
+                  Faculty Report Scoring Mode
+                </Label>
+                <p className="text-[11px] text-muted-foreground">
+                  Controls Final Score (Report) in the table and all exports. Original Marks and student scorecards are never changed.
+                </p>
+              </div>
+              <Select
+                id="scoring-mode"
+                value={scoringMode}
+                onChange={(e) => setScoringMode(e.target.value as ScoringMode)}
+                className="w-full sm:w-72"
+              >
+                {SCORING_MODES.map((m) => (
+                  <option key={m.value} value={m.value}>{m.label}</option>
+                ))}
               </Select>
             </div>
           </div>

@@ -2050,7 +2050,8 @@ function QuestionInput({
       );
     }
 
-    case "MCQ_MULTI": {
+    case "MCQ_MULTI":
+    case "MCQ_MULTIPLE": {
       const selected = new Set(asNumberArray(value));
       return (
         <div role="group" aria-label="Choose all correct answers" className={cn("space-y-2", fontClass)}>

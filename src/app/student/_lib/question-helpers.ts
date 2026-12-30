@@ -1,8 +1,10 @@
 /** Shared question types, parsing guards, and answer formatting for student pages. */
+import { normalizeOptionKeys } from "@/lib/marks-schema";
 
 export type QuestionType =
   | "MCQ_SINGLE"
   | "MCQ_MULTI"
+  | "MCQ_MULTIPLE"
   | "FILL_BLANK"
   | "TRUE_FALSE"
   | "SHORT_ANSWER"
@@ -45,6 +47,7 @@ export interface ResultBreakdownItem {
 export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
   MCQ_SINGLE: "Single choice",
   MCQ_MULTI: "Multiple choice",
+  MCQ_MULTIPLE: "Multiple choice (Select All)",
   FILL_BLANK: "Fill in the blanks",
   TRUE_FALSE: "True / False",
   SHORT_ANSWER: "Short answer",
@@ -91,7 +94,8 @@ export function isAnswered(type: QuestionType, responseData: unknown): boolean {
     case "MCQ_SINGLE":
       return asIndex(responseData) !== null;
     case "MCQ_MULTI":
-      return asNumberArray(responseData).length > 0;
+    case "MCQ_MULTIPLE":
+      return asNumberArray(responseData).length > 0 || normalizeOptionKeys(responseData).length > 0;
     case "FILL_BLANK":
       return asStringArray(responseData).some((v) => v.trim().length > 0);
     case "TRUE_FALSE":
@@ -134,10 +138,13 @@ export function formatStudentAnswer(
       const idx = asIndex(responseData);
       return idx !== null && choiceOptions[idx] !== undefined ? choiceOptions[idx] : empty;
     }
-    case "MCQ_MULTI": {
-      const chosen = asNumberArray(responseData)
-        .map((i) => choiceOptions[i])
-        .filter((v): v is string => v !== undefined);
+    case "MCQ_MULTI":
+    case "MCQ_MULTIPLE": {
+      const keys = type === "MCQ_MULTIPLE" ? normalizeOptionKeys(responseData, options) : [];
+      const indices = keys.length
+        ? keys.map((k) => k.charCodeAt(0) - 65)
+        : asNumberArray(responseData);
+      const chosen = indices.map((i) => choiceOptions[i]).filter((v): v is string => v !== undefined);
       return chosen.length ? chosen.join(", ") : empty;
     }
     case "FILL_BLANK": {
@@ -173,10 +180,11 @@ export function formatCorrectAnswer(
       const idx = asIndex(correctAnswer);
       return idx !== null && choiceOptions[idx] !== undefined ? choiceOptions[idx] : "—";
     }
-    case "MCQ_MULTI": {
-      const chosen = asNumberArray(correctAnswer)
-        .map((i) => choiceOptions[i])
-        .filter((v): v is string => v !== undefined);
+    case "MCQ_MULTI":
+    case "MCQ_MULTIPLE": {
+      const keys = type === "MCQ_MULTIPLE" ? normalizeOptionKeys(correctAnswer, options) : [];
+      const indices = keys.length ? keys.map((k) => k.charCodeAt(0) - 65) : asNumberArray(correctAnswer);
+      const chosen = indices.map((i) => choiceOptions[i]).filter((v): v is string => v !== undefined);
       return chosen.length ? chosen.join(", ") : "—";
     }
     case "FILL_BLANK": {

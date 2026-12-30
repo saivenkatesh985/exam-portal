@@ -1033,7 +1033,7 @@ function StudentPreviewQuestions({ questions }: { questions: FacultyQuestion[] }
                   <input type="radio" disabled name={`preview-${q.id}`} /> {opt}
                 </label>
               ))}
-            {q.type === "MCQ_MULTI" &&
+            {(q.type === "MCQ_MULTI" || q.type === "MCQ_MULTIPLE") &&
               asStringArray(q.options).map((opt, i) => (
                 <label key={i} className="flex cursor-not-allowed items-center gap-2 rounded-md border p-2.5 text-sm">
                   <input type="checkbox" disabled /> {opt}
@@ -1348,7 +1348,7 @@ function QuestionEditor({
 
   // Type-specific state
   const [mcqOptions, setMcqOptions] = React.useState<string[]>(
-    initial && (initial.type === "MCQ_SINGLE" || initial.type === "MCQ_MULTI") && asStringArray(initial.options).length
+    initial && (initial.type === "MCQ_SINGLE" || initial.type === "MCQ_MULTI" || initial.type === "MCQ_MULTIPLE") && asStringArray(initial.options).length
       ? asStringArray(initial.options)
       : ["", "", "", ""]
   );
@@ -1356,7 +1356,7 @@ function QuestionEditor({
     initial?.type === "MCQ_SINGLE" ? Number(initial.correctAnswer ?? -1) : -1
   );
   const [multiCorrect, setMultiCorrect] = React.useState<number[]>(
-    initial?.type === "MCQ_MULTI" ? asNumberArray(initial.correctAnswer) : []
+    initial?.type === "MCQ_MULTI" || initial?.type === "MCQ_MULTIPLE" ? asNumberArray(initial.correctAnswer) : []
   );
   const [blankSynonyms, setBlankSynonyms] = React.useState<string[]>(
     initial?.type === "FILL_BLANK" ? asStringMatrix(initial.acceptedBlanks).map((s) => s.join(", ")) : []
@@ -1390,7 +1390,7 @@ function QuestionEditor({
   function switchType(next: QuestionType) {
     setType(next);
     setError(null);
-    if (next === "MCQ_SINGLE" || next === "MCQ_MULTI") {
+    if (next === "MCQ_SINGLE" || next === "MCQ_MULTI" || next === "MCQ_MULTIPLE") {
       if (mcqOptions.length < 2) setMcqOptions(["", "", "", ""]);
     }
     if (next === "MATCHING") {

@@ -469,8 +469,19 @@ function ResponseQuestionCard({ item }: { item: AttemptResponseItem }) {
       )}
 
       {/* Rich type-specific breakdown for MCQ / Matching / Fill Blank */}
-      {(item.type === "MCQ_SINGLE" || item.type === "MCQ_MULTI") && (
+      {(item.type === "MCQ_SINGLE" || item.type === "MCQ_MULTI" || item.type === "MCQ_MULTIPLE") && (
         <McqBreakdown item={item} />
+      )}
+      {item.type === "MCQ_MULTIPLE" && (
+        <div className="mt-3 rounded-lg border border-blue-200 bg-blue-50/50 p-3 text-xs text-blue-950">
+          <p className="font-semibold">FULL_MARKS_SCHEMA applied</p>
+          <p className="mt-1">{item.schemaRule ?? "Exact match grading"}</p>
+          <p className="mt-1">
+            Selected: <strong className="font-mono">{item.selectedOptions?.join(", ") || "—"}</strong> · Expected:{" "}
+            <strong className="font-mono">{item.expectedOptions?.join(", ") || "—"}</strong> · Earned:{" "}
+            <strong>{round2(item.marksAwarded)} / {item.marks}</strong>
+          </p>
+        </div>
       )}
       {item.type === "MATCHING" && <MatchingBreakdown item={item} />}
       {item.type === "FILL_BLANK" && <FillBlankBreakdown item={item} />}
@@ -525,6 +536,9 @@ function McqBreakdown({ item }: { item: AttemptResponseItem }) {
   const options = asStringArray(item.options);
   if (options.length === 0) return null;
 
+  const useLetters = item.type === "MCQ_MULTIPLE";
+  const selectedLetters = new Set(item.selectedOptions ?? []);
+  const correctLetters = new Set(item.expectedOptions ?? []);
   const selectedSet = new Set<number>(
     item.type === "MCQ_SINGLE"
       ? item.responseData !== null && item.responseData !== undefined && item.responseData !== "" && Number.isInteger(Number(item.responseData))
@@ -543,8 +557,9 @@ function McqBreakdown({ item }: { item: AttemptResponseItem }) {
   return (
     <div className="mt-4 grid gap-2 sm:grid-cols-2">
       {options.map((opt, idx) => {
-        const chosen = selectedSet.has(idx);
-        const correct = correctSet.has(idx);
+        const letter = String.fromCharCode(65 + idx);
+        const chosen = useLetters ? selectedLetters.has(letter) : selectedSet.has(idx);
+        const correct = useLetters ? correctLetters.has(letter) : correctSet.has(idx);
         return (
           <div
             key={idx}

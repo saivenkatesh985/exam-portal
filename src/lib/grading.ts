@@ -1,4 +1,5 @@
 import { round2 } from "@/lib/utils";
+import { gradeMcqMultiple } from "@/services/grading.service";
 import type { QuestionType } from "@/lib/validation";
 
 export interface GradeableQuestion {
@@ -6,6 +7,8 @@ export interface GradeableQuestion {
   prompt?: string;
   options?: unknown;
   correctAnswer?: unknown;
+  correctOptions?: unknown;
+  marksSchema?: unknown;
   acceptedBlanks?: unknown;
   partialCredit?: boolean;
   marks: number;
@@ -86,7 +89,8 @@ export function isGradingQueueQuestion(question: { type: string }): boolean {
 export function gradeQuestion(
   question: GradeableQuestion,
   responseData: unknown,
-  negativeMarkingEnabled = false
+  negativeMarkingEnabled = false,
+  examContext?: { marksSchema?: unknown; negativeMarkingEnabled?: boolean } | null
 ): GradeResult {
   const marks = round2(Math.max(0, Number(question.marks) || 0));
   const penaltyValue = getNegativePenalty(question, negativeMarkingEnabled);
@@ -105,6 +109,10 @@ export function gradeQuestion(
         return { marksAwarded: marks, isCorrect: true, needsManualReview: false };
       }
       return { marksAwarded: penalty, isCorrect: false, needsManualReview: false };
+    }
+
+    case "MCQ_MULTIPLE": {
+      return gradeMcqMultiple(question, responseData, { exam: examContext });
     }
 
     case "MCQ_MULTI": {

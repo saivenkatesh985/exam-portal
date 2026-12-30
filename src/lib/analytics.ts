@@ -20,11 +20,16 @@ export interface MarkRow {
   score: number;
   originalScore?: number | null;
   violationDeduction?: number;
+  autoViolationMarks?: number;
   facultyAdjustedScore?: number | null;
   enableViolationScoring?: boolean;
+  violationPenaltyPoints?: number;
   violationCount?: number;
   extensionOrAiAlertCount?: number;
   scoreOverrideReason?: string | null;
+  scoreOverriddenByName?: string | null;
+  scoreOverriddenAt?: Date | null;
+  violationLogJson?: string | null;
   percentage: number;
   isPassed: boolean;
   status: string;

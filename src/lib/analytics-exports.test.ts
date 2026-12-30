@@ -79,7 +79,7 @@ describe("analytics helpers", () => {
 describe("export generators", () => {
   it("generates CSV with header and escaped values", () => {
     const csv = generateCsv([row({ studentName: 'Sharma, "Aarav"' })]).toString("utf8");
-    expect(csv).toContain("Student Name");
+    expect(csv).toContain("Name");
     expect(csv).toContain('"Sharma, ""Aarav"""');
     expect(csv).toContain("PASS");
   });
@@ -98,10 +98,10 @@ describe("export generators", () => {
   it("supports choosing only requested columns (essential preset)", () => {
     const cols = resolveColumns(ESSENTIAL_COLUMN_KEYS.join(","));
     expect(cols.map((c) => c.label)).toEqual([
-      "Roll No", "Student Name", "Exam", "Marks", "Grade", "Submitted At",
+      "Roll Number", "Name", "Exam", "Original Marks", "Grade", "Submitted At (IST)",
     ]);
     const csv = generateCsv([row({ rollNo: "25EU05R0001" })], cols).toString("utf8");
-    expect(csv.split("\r\n")[0]).toBe("\uFEFFRoll No,Student Name,Exam,Marks,Grade,Submitted At");
+    expect(csv.split("\r\n")[0]).toBe("\uFEFFRoll Number,Name,Exam,Original Marks,Grade,Submitted At (IST)");
     expect(csv).toContain("25EU05R0001");
     expect(csv).not.toContain("Tab Switches");
     expect(resolveColumns("").length).toBeGreaterThan(10);

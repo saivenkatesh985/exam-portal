@@ -1,3 +1,4 @@
+import { normalizeOptionKeys } from "@/lib/marks-schema";
 import type { Difficulty, QuestionType, ResultReleaseMode } from "@/lib/validation";
 
 export interface FacultyQuestion {
@@ -170,6 +171,11 @@ export interface AttemptResponseItem {
   imageUrl: string | null;
   options: unknown;
   correctAnswer: unknown;
+  correctOptions?: unknown;
+  marksSchema?: unknown;
+  schemaRule?: string | null;
+  selectedOptions?: string[] | null;
+  expectedOptions?: string[] | null;
   acceptedBlanks: unknown;
   partialCredit: boolean;
   marks: number;
@@ -294,6 +300,7 @@ export function questionTypeLabel(type: string): string {
   const labels: Record<string, string> = {
     MCQ_SINGLE: "Single Choice",
     MCQ_MULTI: "Multiple Choice",
+    MCQ_MULTIPLE: "Multiple Choice (Select All)",
     FILL_BLANK: "Fill in the Blank",
     TRUE_FALSE: "True / False",
     SHORT_ANSWER: "Short Answer",
@@ -341,6 +348,14 @@ export function formatResponse(question: Pick<FacultyQuestion, "type" | "options
       const chosen = idxs.map((i) => opts[i]).filter((s): s is string => typeof s === "string");
       return chosen.length ? chosen.join(", ") : "No response";
     }
+    case "MCQ_MULTIPLE": {
+      const opts = asStringArray(question.options);
+      const chosen = normalizeOptionKeys(responseData, question.options).map((k) => {
+        const text = opts[k.charCodeAt(0) - 65];
+        return text ? `${k}. ${text}` : k;
+      });
+      return chosen.length ? chosen.join(", ") : "No response";
+    }
     case "TRUE_FALSE":
       if (responseData === true || responseData === "true" || responseData === "TRUE") return "True";
       if (responseData === false || responseData === "false" || responseData === "FALSE") return "False";
@@ -386,6 +401,14 @@ export function formatExpectedAnswer(
       const idxs = asNumberArray(question.correctAnswer);
       const opts = asStringArray(question.options);
       const chosen = idxs.map((i) => opts[i]).filter((s): s is string => typeof s === "string");
+      return chosen.length ? chosen.join(", ") : "—";
+    }
+    case "MCQ_MULTIPLE": {
+      const opts = asStringArray(question.options);
+      const chosen = normalizeOptionKeys(question.correctAnswer, question.options).map((k) => {
+        const text = opts[k.charCodeAt(0) - 65];
+        return text ? `${k}. ${text}` : k;
+      });
       return chosen.length ? chosen.join(", ") : "—";
     }
     case "TRUE_FALSE":

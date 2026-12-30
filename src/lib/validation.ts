@@ -4,6 +4,7 @@ export const ROLES = ["ADMIN", "FACULTY", "STUDENT"] as const;
 export const QUESTION_TYPES = [
   "MCQ_SINGLE",
   "MCQ_MULTI",
+  "MCQ_MULTIPLE",
   "FILL_BLANK",
   "TRUE_FALSE",
   "SHORT_ANSWER",
@@ -203,6 +204,8 @@ export const questionSchema = z.object({
   imageUrl: z.string().trim().url().optional().nullable().or(z.literal("")),
   options: jsonValue.optional().nullable(),
   correctAnswer: jsonValue.optional().nullable(),
+  correctOptions: jsonValue.optional().nullable(),
+  marksSchema: jsonValue.optional().nullable(),
   acceptedBlanks: jsonValue.optional().nullable(),
   partialCredit: z.boolean().default(false),
   marks: z.coerce.number().positive().max(1000),
@@ -256,6 +259,8 @@ export const questionBankItemSchema = z.object({
   imageUrl: z.string().trim().url().optional().nullable().or(z.literal("")),
   options: jsonValue.optional().nullable(),
   correctAnswer: jsonValue.optional().nullable(),
+  correctOptions: jsonValue.optional().nullable(),
+  marksSchema: jsonValue.optional().nullable(),
   acceptedBlanks: jsonValue.optional().nullable(),
   partialCredit: z.boolean().default(false),
   marks: z.coerce.number().positive().max(1000).default(1),
@@ -294,6 +299,8 @@ export const bulkImportRowSchema = z.object({
   prompt: z.string().trim().max(4000), // empty prompts are reported as per-row errors, not rejected wholesale
   options: jsonValue.optional().nullable(),
   correctAnswer: jsonValue.optional().nullable(),
+  correctOptions: jsonValue.optional().nullable(),
+  marksSchema: jsonValue.optional().nullable(),
   acceptedBlanks: jsonValue.optional().nullable(),
   partialCredit: z.boolean().optional(),
   marks: z.coerce.number().positive().max(1000).default(1),
@@ -350,7 +357,8 @@ export const exportQuerySchema = reportFiltersSchema.extend({
   examId: z.string().optional(),
   classId: z.string().optional(),
   studentId: z.string().optional(),
-  fields: z.string().max(500).optional(),
+  fields: z.string().max(1000).optional(),
+  scoringMode: z.enum(["ORIGINAL", "ORIGINAL_MINUS_VIOLATIONS", "CUSTOM_OVERRIDE"]).default("ORIGINAL"),
 });
 
 export const totpSetupVerifySchema = z.object({

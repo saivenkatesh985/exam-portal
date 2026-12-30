@@ -5,6 +5,7 @@ import { requireSuperiorAdmin } from "@/lib/admin-security";
 import { logAudit } from "@/services/audit.service";
 import { assertExamManageable, assertExamVisible, getInstructorClassIds } from "@/services/exams.service";
 import { computeTotalScore, gradeQuestion, isManualReviewQuestion } from "@/lib/grading";
+import { describeMarksSchema, normalizeOptionKeys, resolveFullMarksSchema } from "@/lib/marks-schema";
 import { computeAttemptDeadline, allowedAttempts } from "@/lib/attempt-policy";
 import { round2 } from "@/lib/utils";
 import type { AuthUser } from "@/lib/auth";
@@ -384,13 +385,16 @@ async function submitAttemptInternal(attemptId: string, auto = false, violationR
           prompt: q.prompt,
           options: q.options,
           correctAnswer: q.correctAnswer,
+          correctOptions: q.correctAnswer,
+          marksSchema: q.marksSchema,
           acceptedBlanks: q.acceptedBlanks,
           partialCredit: q.partialCredit,
           marks: q.marks,
           negativeMarks: q.negativeMarks,
         },
         existing?.responseData,
-        attempt.exam.negativeMarkingEnabled
+        attempt.exam.negativeMarkingEnabled,
+        attempt.exam
       );
       if (result.needsManualReview) pendingManual = true;
       graded.push(result);
@@ -571,6 +575,7 @@ export async function getExamAttemptDetail(examId: string, attemptId: string, ac
           rollNo: true,
         },
       },
+      scoreOverriddenBy: { select: { name: true } },
     },
   });
   if (!attempt) throw new HttpError(404, "Attempt not found for this exam");
@@ -601,8 +606,15 @@ export async function getExamAttemptDetail(examId: string, attemptId: string, ac
       violationReason: attempt.violationReason,
       violationLogJson: attempt.violationLogJson,
       violationDeduction: attempt.violationDeduction,
+      autoViolationMarks: round2(
+        Math.min(
+          exam.totalMarks,
+          Math.max(0, (attempt.tabSwitchCount + attempt.fullscreenExitCount + attempt.extensionOrAiAlertCount) * (exam.violationPenaltyPoints ?? 0))
+        )
+      ),
       facultyAdjustedScore: attempt.facultyAdjustedScore,
       scoreOverrideReason: attempt.scoreOverrideReason,
+      scoreOverriddenByName: attempt.scoreOverriddenBy?.name ?? null,
       scoreOverriddenById: attempt.scoreOverriddenById,
       scoreOverriddenAt: attempt.scoreOverriddenAt,
     },
@@ -619,6 +631,7 @@ export async function getExamAttemptDetail(examId: string, attemptId: string, ac
       durationMinutes: exam.durationMinutes,
       negativeMarkingEnabled: exam.negativeMarkingEnabled,
       resultsPublished: exam.resultsPublished,
+      marksSchema: exam.marksSchema,
     },
     questions: questions.map((q) => {
       const a = answerMap.get(q.id);
@@ -631,11 +644,17 @@ export async function getExamAttemptDetail(examId: string, attemptId: string, ac
         imageUrl: q.imageUrl,
         options: q.options,
         correctAnswer: q.correctAnswer,
+        correctOptions: q.correctAnswer,
+        marksSchema: q.marksSchema,
         acceptedBlanks: q.acceptedBlanks,
         partialCredit: q.partialCredit,
         marks: q.marks,
         negativeMarks: q.negativeMarks,
         difficulty: q.difficulty,
+        // MCQ_MULTIPLE report-only grading metadata (never included in Student DTO).
+        schemaRule: q.type === "MCQ_MULTIPLE" ? describeMarksSchema(resolveFullMarksSchema(q, exam)) : null,
+        selectedOptions: q.type === "MCQ_MULTIPLE" ? normalizeOptionKeys(a?.responseData, q.options) : null,
+        expectedOptions: q.type === "MCQ_MULTIPLE" ? normalizeOptionKeys(q.correctAnswer, q.options) : null,
         explanation: q.explanation,
         responseData: a?.responseData ?? null,
         marksAwarded: a?.marksAwarded ?? 0,

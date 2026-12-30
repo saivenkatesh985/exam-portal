@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { HttpError } from "@/lib/http";
 import { assertExamManageable } from "@/services/exams.service";
+import { logAudit } from "@/services/audit.service";
 import { detectDuplicates, type BulkPreviewResult, type ParsedBulkRow } from "@/lib/bulk-questions";
 import { round2 } from "@/lib/utils";
 import type { AuthUser } from "@/lib/auth";
@@ -40,18 +41,18 @@ interface CommitResult {
   importedCount: number;
   skippedCount: number;
   duplicateCount: number;
-  errors: Array<{ row: number; error: string }>;
+  errors: Array<{ row: number; rowNumber: number; field?: string; message: string; error: string }>;
 }
 
 function resolveRows(input: BulkInput, existing: Array<{ source: string; prompt: string }>): {
   toInsert: ParsedBulkRow[];
   skippedCount: number;
   duplicateCount: number;
-  errors: Array<{ row: number; error: string }>;
+  errors: Array<{ row: number; rowNumber: number; field?: string; message: string; error: string }>;
 } {
   const normalizedRows: ParsedBulkRow[] = input.rows.map((r) => ({ ...r, warnings: [], errors: [] }));
   const preview = detectDuplicates(normalizedRows, existing);
-  const errors: Array<{ row: number; error: string }> = [];
+  const errors: CommitResult["errors"] = [];
   const toInsert: ParsedBulkRow[] = [];
   let skippedCount = 0;
   let duplicateCount = 0;
@@ -60,7 +61,7 @@ function resolveRows(input: BulkInput, existing: Array<{ source: string; prompt:
     const rowNo = row.rowNumber ?? 0;
     if (row.errors.length > 0) {
       const msg = row.errors.join("; ");
-      errors.push({ row: rowNo, error: msg });
+      errors.push({ row: rowNo, rowNumber: rowNo, field: row.fieldErrors?.[0]?.field ?? "row", message: msg, error: msg });
       if (input.mode === "strict") throw new HttpError(400, `Row ${rowNo}: ${msg}`);
       skippedCount++;
       continue;
@@ -78,7 +79,8 @@ function resolveRows(input: BulkInput, existing: Array<{ source: string; prompt:
         continue;
       }
       if (input.duplicatePolicy === "reject_duplicates") {
-        errors.push({ row: rowNo, error: `Duplicate of ${row.duplicate?.source}` });
+        const dupMsg = `Duplicate of ${row.duplicate?.source}`;
+        errors.push({ row: rowNo, rowNumber: rowNo, field: "duplicate", message: dupMsg, error: dupMsg });
         if (input.mode === "strict") throw new HttpError(400, `Row ${rowNo} is a duplicate`);
         skippedCount++;
         continue;
@@ -108,6 +110,7 @@ export async function bulkImportToExam(examId: string, input: BulkInput, actor: 
           imageUrl: r.imageUrl || null,
           options: json(r.options),
           correctAnswer: json(r.correctAnswer),
+          marksSchema: r.marksSchema ? (r.marksSchema as Prisma.InputJsonValue) : Prisma.JsonNull,
           acceptedBlanks: json(r.acceptedBlanks),
           partialCredit: Boolean(r.partialCredit),
           marks: r.marks,
@@ -142,6 +145,21 @@ export async function bulkImportToExam(examId: string, input: BulkInput, actor: 
     await tx.exam.update({ where: { id: examId }, data: { totalMarks: round2(agg._sum.marks ?? 0) } });
   });
 
+  await logAudit({
+    actor,
+    action: "QUESTIONS_BULK_IMPORTED",
+    targetType: "Exam",
+    targetId: examId,
+    details: { importedCount: toInsert.length, skippedCount, duplicateCount, errorCount: errors.length },
+  });
+
+  await logAudit({
+    actor,
+    action: "QUESTIONS_BULK_IMPORTED",
+    targetType: "QuestionBank",
+    targetId: actor.id,
+    details: { importedCount: toInsert.length, skippedCount, duplicateCount, errorCount: errors.length },
+  });
   return { importedCount: toInsert.length, skippedCount, duplicateCount, errors };
 }
 

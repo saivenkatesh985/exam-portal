@@ -45,6 +45,7 @@ model User {
   generatedCodes      PasswordChangeAccessCode[] @relation("CodeGeneratedBy")
   issuedCodes         PasswordChangeAccessCode[] @relation("CodeIssuedToCoAdmin")
   auditLogs           AuditLog[]                 @relation("AuditActor")
+  overriddenScores    Attempt[]                  @relation("ScoreOverriddenBy")
 
   @@index([role])
   @@index([isActive])
@@ -104,6 +105,7 @@ model Exam {
   maxViolations            Int      @default(3)
   enableViolationScoring   Boolean  @default(false) // opt-in; OFF by default
   violationPenaltyPoints   Float    @default(0)
+  marksSchema              Json?    // FULL_MARKS_SCHEMA defaults for this exam's sections
   restrictToGrantedStudents Boolean @default(false)
   isLocked                 Boolean  @default(false)
   createdAt              DateTime @default(now())
@@ -134,6 +136,7 @@ model Question {
   marks          Float    @default(1)
   negativeMarks  Float    @default(0)
   difficulty     String   @default("MEDIUM") // EASY | MEDIUM | HARD
+  marksSchema    Json?    // FULL_MARKS_SCHEMA rule override for MCQ_MULTIPLE
   explanation    String?
   orderIndex     Int      @default(0)
   createdAt      DateTime @default(now())
@@ -170,9 +173,12 @@ model Attempt {
   scoreOverriddenAt         DateTime?
   updatedAt                 DateTime  @updatedAt
 
-  exam    Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
-  student User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  answers Answer[]
+  exam             Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  student          User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  scoreOverriddenBy User?   @relation("ScoreOverriddenBy", fields: [scoreOverriddenById], references: [id], onDelete: SetNull)
+  answers          Answer[]
+
+  @@index([scoreOverriddenById])
 
   @@index([examId, studentId])
   @@index([studentId])
@@ -233,6 +239,7 @@ model QuestionBankItem {
   partialCredit  Boolean  @default(false)
   marks          Float    @default(1)
   negativeMarks  Float    @default(0)
+  marksSchema    Json?    // FULL_MARKS_SCHEMA rule override for MCQ_MULTIPLE
   explanation    String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

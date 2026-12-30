@@ -113,6 +113,9 @@ export async function buildMarkRows(filters: MarksFilters, actor: AuthUser): Pro
           enableViolationScoring: true, violationPenaltyPoints: true,
         },
       },
+      scoreOverriddenBy: {
+        select: { name: true },
+      },
     },
   });
 
@@ -141,12 +144,22 @@ export async function buildMarkRows(filters: MarksFilters, actor: AuthUser): Pro
       totalMarks,
       score,
       originalScore: a.originalScore ?? a.totalScore,
-      violationDeduction: a.violationDeduction,
+      violationDeduction: round2(a.violationDeduction),
+      autoViolationMarks: round2(
+        Math.min(
+          totalMarks,
+          Math.max(0, (a.tabSwitchCount + a.fullscreenExitCount + a.extensionOrAiAlertCount) * (a.exam.violationPenaltyPoints ?? 0))
+        )
+      ),
       facultyAdjustedScore: a.facultyAdjustedScore,
       enableViolationScoring: a.exam.enableViolationScoring,
+      violationPenaltyPoints: a.exam.violationPenaltyPoints,
       violationCount: a.tabSwitchCount + a.fullscreenExitCount + a.extensionOrAiAlertCount,
       extensionOrAiAlertCount: a.extensionOrAiAlertCount,
       scoreOverrideReason: a.scoreOverrideReason,
+      scoreOverriddenByName: a.scoreOverriddenBy?.name ?? null,
+      scoreOverriddenAt: a.scoreOverriddenAt,
+      violationLogJson: a.violationLogJson,
       percentage,
       isPassed: a.isPassed,
       status: a.status,
@@ -164,8 +177,31 @@ export async function buildMarkRows(filters: MarksFilters, actor: AuthUser): Pro
     };
   };
 
+  // Strict Student DTO isolation: never expose deductions, telemetry, or override notes.
+  const studentSafeRow = (row: MarkRow): MarkRow => ({
+    ...row,
+    violationDeduction: undefined,
+    autoViolationMarks: undefined,
+    enableViolationScoring: undefined,
+    violationPenaltyPoints: undefined,
+    violationCount: undefined,
+    extensionOrAiAlertCount: undefined,
+    violationReason: undefined,
+    violationLogJson: undefined,
+    tabSwitchCount: 0,
+    fullscreenExitCount: 0,
+    autoSubmittedForViolation: false,
+    facultyAdjustedScore: undefined,
+    scoreOverrideReason: undefined,
+    scoreOverriddenByName: undefined,
+    scoreOverriddenAt: undefined,
+  });
+
   // Student results history shows every attempt; Faculty/Admin headline reports use attemptScorePolicy.
-  if (actor.role === "STUDENT" || filters.allAttempts) {
+  if (actor.role === "STUDENT") {
+    return attempts.map((a) => studentSafeRow(toRow(a, 1)));
+  }
+  if (filters.allAttempts) {
     return attempts.map((a) => toRow(a, 1));
   }
 

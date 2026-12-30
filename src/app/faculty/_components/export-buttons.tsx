@@ -20,11 +20,13 @@ export function ExportButtons({
   className,
   showLabel = true,
   fields,
+  scoringMode,
 }: {
   examId?: string;
   className?: string;
   showLabel?: boolean;
   fields?: string;
+  scoringMode?: string;
 }) {
   const [busy, setBusy] = React.useState<ExportFormat | null>(null);
 
@@ -34,6 +36,7 @@ export function ExportButtons({
       const params = new URLSearchParams({ format });
       if (examId) params.set("examId", examId);
       if (fields) params.set("fields", fields);
+      if (scoringMode) params.set("scoringMode", scoringMode);
       await downloadFile(`/api/exports/marks?${params.toString()}`, `marks-${examId || "all"}.${format}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not download marksheet");
