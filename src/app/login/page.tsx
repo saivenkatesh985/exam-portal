@@ -1,11 +1,13 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Eye,
@@ -314,6 +316,15 @@ export default function LoginPage() {
                 </>
               )}
             </button>
+
+            <div className="pt-1 text-center">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-emerald-600 transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Back to landing page
+              </Link>
+            </div>
           </form>
         </div>
       </div>
