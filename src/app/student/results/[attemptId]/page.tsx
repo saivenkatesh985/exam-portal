@@ -9,26 +9,24 @@ import {
   CheckCircle2,
   Clock3,
   FileText,
-  Info,
   Lock,
-  MessageSquareText,
-  XCircle,
 } from "lucide-react";
 import { ApiClientError, apiFetch } from "@/lib/api";
-import { cn, formatDate, gradeLetter, round2 } from "@/lib/utils";
+import { formatDate, gradeLetter, round2 } from "@/lib/utils";
 import { PageHeader, StatusBadge } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { EmptyState, Skeleton } from "@/components/ui/misc";
-import {
-  formatCorrectAnswer,
-  formatStudentAnswer,
-  formatTimeTaken,
-  QUESTION_TYPE_LABELS,
-  type QuestionType,
-  type ResultBreakdownItem,
-} from "../../_lib/question-helpers";
+import { EmptyState, Skeleton, Table } from "@/components/ui/misc";
+import { formatTimeTaken } from "../../_lib/question-helpers";
+
+interface StudentMarkItem {
+  questionId: string;
+  orderIndex: number;
+  prompt: string;
+  marks: number;
+  marksAwarded: number;
+}
 
 interface ResultResponse {
   student?: {
@@ -60,7 +58,7 @@ interface ResultResponse {
     passMarks: number;
     resultsPublished: boolean;
   };
-  breakdown: ResultBreakdownItem[];
+  breakdown: StudentMarkItem[];
 }
 
 export default function StudentResultDetailPage() {
@@ -219,18 +217,35 @@ export default function StudentResultDetailPage() {
       </div>
 
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-slate-900">Question Breakdown</h2>
-        <span className="text-sm text-muted-foreground">{breakdown.length} question{breakdown.length === 1 ? "" : "s"}</span>
+        <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Question-wise Marks</h2>
+        <span className="text-sm text-slate-500">{breakdown.length} question{breakdown.length === 1 ? "" : "s"}</span>
       </div>
 
       {breakdown.length === 0 ? (
         <EmptyState title="No questions to display" description="This exam had no questions." />
       ) : (
-        <div className="space-y-4">
-          {breakdown.map((item, index) => (
-            <QuestionReviewCard key={item.questionId} item={item} number={index + 1} />
-          ))}
-        </div>
+        <Table>
+          <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <tr>
+              <th className="px-4 py-3 font-bold">Q#</th>
+              <th className="px-4 py-3 font-bold">Question</th>
+              <th className="px-4 py-3 text-right font-bold">Marks</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200/80">
+            {breakdown.map((item, index) => (
+              <tr key={item.questionId} className="hover:bg-slate-50/60">
+                <td className="px-4 py-3 align-top">
+                  <Badge variant="outline" className="font-code font-mono">{index + 1}</Badge>
+                </td>
+                <td className="px-4 py-3 text-sm text-slate-800 whitespace-pre-wrap">{item.prompt}</td>
+                <td className="px-4 py-3 text-right whitespace-nowrap text-sm font-bold text-slate-900">
+                  {round2(item.marksAwarded)} / {round2(item.marks)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
       )}
     </div>
   );
@@ -255,80 +270,8 @@ function StatCard({
           <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900">{value}</p>
           {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
         </div>
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">{icon}</div>
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">{icon}</div>
       </div>
-    </Card>
-  );
-}
-
-function QuestionReviewCard({ item, number }: { item: ResultBreakdownItem; number: number }) {
-  const typeLabel = QUESTION_TYPE_LABELS[item.type as QuestionType] ?? item.type;
-  const studentAnswer = formatStudentAnswer(item);
-  const correctAnswer = formatCorrectAnswer(item);
-
-  return (
-    <Card className="p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="default">Q{number}</Badge>
-          <Badge variant="outline">{typeLabel}</Badge>
-          <Badge variant="secondary">{item.marks} mark{item.marks === 1 ? "" : "s"}</Badge>
-          {item.isManuallyGraded && <Badge variant="info">Manually graded</Badge>}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {item.isCorrect === true ? (
-            <Badge variant="success" className="gap-1"><CheckCircle2 className="h-3 w-3" /> Correct</Badge>
-          ) : item.isCorrect === false ? (
-            <Badge variant="danger" className="gap-1"><XCircle className="h-3 w-3" /> Incorrect</Badge>
-          ) : (
-            <Badge variant="warning">Pending manual review</Badge>
-          )}
-          <Badge variant={item.marksAwarded > 0 ? "success" : item.marksAwarded < 0 ? "danger" : "secondary"}>
-            {item.marksAwarded} / {item.marks} awarded
-          </Badge>
-        </div>
-      </div>
-
-      <p className="mt-3 whitespace-pre-wrap text-sm font-medium leading-relaxed text-slate-900">{item.prompt}</p>
-      {item.imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={item.imageUrl}
-          alt={`Question ${number} diagram`}
-          className="mt-3 max-h-72 rounded-md border bg-white object-contain"
-        />
-      )}
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className={cn("rounded-md border p-3", item.isCorrect === true ? "border-emerald-200 bg-emerald-50/50" : "border-slate-200 bg-slate-50/60")}>
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your answer</p>
-          <p className="mt-1.5 whitespace-pre-wrap text-sm text-slate-900">{studentAnswer}</p>
-        </div>
-        <div className="rounded-md border border-emerald-200 bg-emerald-50/50 p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Correct answer</p>
-          <p className="mt-1.5 whitespace-pre-wrap text-sm text-slate-900">{correctAnswer}</p>
-        </div>
-      </div>
-
-      {item.teacherFeedback && (
-        <div className="mt-3 flex gap-2 rounded-md border border-blue-200 bg-blue-50/60 p-3 text-sm">
-          <MessageSquareText className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" />
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-blue-800">Teacher feedback</p>
-            <p className="mt-1 whitespace-pre-wrap text-slate-800">{item.teacherFeedback}</p>
-          </div>
-        </div>
-      )}
-
-      {item.explanation && (
-        <div className="mt-3 flex gap-2 rounded-md bg-secondary/60 p-3 text-sm">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Explanation</p>
-            <p className="mt-1 whitespace-pre-wrap text-slate-700">{item.explanation}</p>
-          </div>
-        </div>
-      )}
     </Card>
   );
 }

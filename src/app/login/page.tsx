@@ -190,9 +190,7 @@ export default function LoginPage() {
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-24 h-[28rem] w-[28rem] rounded-full border border-[#4E8A44]/20" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-20" style={{ backgroundImage: "linear-gradient(120deg, transparent 49.8%, rgba(255,255,255,0.12) 50%, transparent 50.2%)", backgroundSize: "80px 80px" }} />
         <div className="relative z-10">
-          <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-white p-1.5 shadow-lg ring-4 ring-[#F05336]/30">
-            <UniversityLogo size="lg" className="rounded-xl" />
-          </div>
+          <UniversityLogo size="lg" className="ring-4 ring-[#F05336]/30" />
           <p className="mt-8 text-xs font-semibold uppercase tracking-[0.2em] text-[#F05336]">
             Malla Reddy (MR) Deemed to be University
           </p>
@@ -207,9 +205,7 @@ export default function LoginPage() {
       {/* Auth card */}
       <main className="flex flex-col justify-center bg-background px-4 py-6 sm:px-8 lg:px-10">
         <div className="mb-6 flex items-center gap-3 lg:hidden">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white p-1 shadow ring-1 ring-[#13294B]/15">
-            <UniversityLogo size="sm" compact className="rounded-lg" />
-          </div>
+          <UniversityLogo size="sm" compact />
           <div>
             <h1 className="text-base font-bold tracking-tight text-mrdu-navy">MRDU Exam Portal</h1>
             <p className="text-xs text-muted-foreground">Online Examination &amp; Analytics</p>

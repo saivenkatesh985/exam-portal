@@ -531,6 +531,18 @@ export async function getAttemptResult(attemptId: string, actor: AuthUser) {
     },
     breakdown: questions.map((q) => {
       const a = answerMap.get(q.id);
+      // Strict Student DTO: question + awarded mark only; no answers, keys, feedback, or explanations.
+      if (actor.role === "STUDENT") {
+        return {
+          answerId: a?.id ?? "",
+          questionId: q.id,
+          orderIndex: q.orderIndex,
+          type: q.type,
+          prompt: q.prompt,
+          marks: q.marks,
+          marksAwarded: a?.marksAwarded ?? 0,
+        };
+      }
       return {
         answerId: a?.id ?? "",
         questionId: q.id,

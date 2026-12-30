@@ -11,9 +11,7 @@ export default function HelpPage() {
     <div className="mrdu-app grid min-h-screen grid-cols-1 overflow-x-hidden bg-slate-50 lg:grid-cols-2">
       <aside className="relative hidden overflow-hidden bg-gradient-to-br from-[#13294B] via-[#13294B] to-[#0B1B34] px-12 py-14 text-white lg:flex lg:flex-col lg:items-start lg:justify-center">
         <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white p-1.5 shadow-md">
-            <UniversityLogo size="sm" className="rounded-xl" />
-          </div>
+          <UniversityLogo size="md" />
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300">MRDU</p>
             <h1 className="text-2xl font-extrabold tracking-tight text-white">Academic Portal</h1>

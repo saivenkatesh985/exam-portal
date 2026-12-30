@@ -111,7 +111,7 @@ export function AppShell({
   const sidebar = (
     <div className="flex h-full flex-col border-r border-slate-200/80 bg-white">
       <div className="flex h-16 items-center gap-3 border-b border-slate-200/80 px-5">
-        <UniversityLogo size="sm" className="rounded-xl" />
+        <UniversityLogo size="md" />
         <div className="min-w-0">
           <span className="block text-[10px] font-bold uppercase tracking-wider text-emerald-600">MRDU</span>
           <span className="block text-sm font-extrabold leading-tight tracking-tight text-slate-900">Academic Portal</span>
@@ -216,7 +216,7 @@ export function AppShell({
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-md print:hidden">
           <div className="flex min-w-0 items-center gap-2.5 font-semibold lg:hidden">
-            <UniversityLogo size="sm" className="rounded-xl" />
+            <UniversityLogo size="md" />
             <div className="min-w-0">
               <span className="block text-[10px] font-bold uppercase tracking-wider text-emerald-600">MRDU</span>
               <span className="block truncate text-sm font-extrabold tracking-tight text-slate-900">Academic Portal</span>

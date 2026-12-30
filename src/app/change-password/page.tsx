@@ -128,9 +128,7 @@ export default function ChangePasswordPage() {
         <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full border border-[#F05336]/20" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-24 h-[28rem] w-[28rem] rounded-full border border-[#4E8A44]/20" />
         <div className="relative z-10">
-          <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-white p-1.5 shadow-lg ring-4 ring-[#F05336]/30">
-            <UniversityLogo size="lg" className="rounded-xl" />
-          </div>
+          <UniversityLogo size="lg" className="mb-6 ring-4 ring-[#F05336]/30" />
           <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#F05336]">
             Malla Reddy (MR) Deemed to be University
           </p>
@@ -150,9 +148,7 @@ export default function ChangePasswordPage() {
 
       <main className="flex flex-col justify-center bg-background px-4 py-6 sm:px-8 lg:px-10">
         <div className="mb-6 flex items-center gap-3 lg:hidden">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white p-1 shadow ring-1 ring-[#13294B]/15">
-            <UniversityLogo size="sm" compact className="rounded-lg" />
-          </div>
+          <UniversityLogo size="sm" compact />
           <div>
             <h1 className="text-base font-bold tracking-tight text-mrdu-navy">MRDU Exam Portal</h1>
             <p className="text-xs text-muted-foreground">Account Security</p>
