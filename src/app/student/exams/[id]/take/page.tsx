@@ -25,7 +25,6 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { ThemeSwitcher } from "@/components/theme-provider";
 import { ApiClientError, apiFetch } from "@/lib/api";
 import { cn, formatDuration } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -1427,7 +1426,6 @@ export default function TakeExamPage() {
               <Clock3 className={cn("h-4 w-4", isUrgent && "animate-pulse")} />
               {formatCountdown(secondsLeft ?? 0)}
             </div>
-            <ThemeSwitcher compact />
             <FontSizeControls fontSize={fontSize} onChange={setFontSize} />
             <Button
               variant="outline"

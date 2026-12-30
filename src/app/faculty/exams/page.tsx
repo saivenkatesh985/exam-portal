@@ -6,6 +6,7 @@ import {
   BarChart3,
   ClipboardList,
   Copy,
+  Download,
   FilePenLine,
   GraduationCap,
   KeyRound,
@@ -15,7 +16,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, downloadFile } from "@/lib/api";
 import { DateText, ExamStatusBadge, PageHeader, StatusBadge } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -234,6 +235,13 @@ export default function FacultyExamsPage() {
                       />
                     </div>
                     <div className="flex flex-wrap gap-1.5">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void downloadFile(`/api/exams/${exam.id}/question-paper?format=pdf`, `question-paper-${exam.id}.pdf`)}
+                      >
+                        <Download className="h-3.5 w-3.5" /> Question Paper
+                      </Button>
                       <Link href={`/faculty/exams/${exam.id}/edit`}>
                         <Button variant="outline" size="sm"><FilePenLine className="h-3.5 w-3.5" /> Edit</Button>
                       </Link>

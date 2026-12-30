@@ -12,6 +12,7 @@ import {
   BookOpen,
   CheckCircle2,
   Copy,
+  Download,
   Eye,
   FileSpreadsheet,
   Image as ImageIcon,
@@ -26,7 +27,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, downloadFile } from "@/lib/api";
 import { cn, formatDate, round2 } from "@/lib/utils";
 import {
   ATTEMPT_SCORE_POLICIES,
@@ -444,6 +445,14 @@ export function ExamBuilder({ examId }: { examId?: string }) {
               <Button variant="outline" disabled={duplicating} onClick={() => void duplicateExam()}>
                 {duplicating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4" />}
                 Duplicate Exam
+              </Button>
+            )}
+            {isEdit && (
+              <Button
+                variant="outline"
+                onClick={() => void downloadFile(`/api/exams/${examId}/question-paper?format=pdf`, `question-paper-${examId}.pdf`)}
+              >
+                <Download className="h-4 w-4" /> Download Question Paper
               </Button>
             )}
             {isEdit && (

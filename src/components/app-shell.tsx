@@ -13,7 +13,6 @@ import { apiFetch } from "@/lib/api";
 import { cn, initials } from "@/lib/utils";
 import type { AuthUser } from "@/lib/auth";
 import { UniversityLogo } from "@/components/university-logo";
-import { ThemeSwitcher } from "@/components/theme-provider";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   LayoutDashboard, Users, School, ClipboardList, Award, Download, BarChart3, ShieldCheck,
@@ -183,7 +182,6 @@ export function AppShell({
       </div>
 
       <div className="p-3.5 sm:p-4 border-t border-slate-200 space-y-1.5">
-        <div className="flex justify-center pb-2"><ThemeSwitcher compact /></div>
         {(user.role === "STUDENT" || user.role === "FACULTY") && (
           <Link href="/profile" onClick={() => setOpen(false)} className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-[13px] font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors">
             <User2 className="w-4 h-4 text-slate-400" /> Profile &amp; Security
@@ -231,8 +229,6 @@ export function AppShell({
               className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
             />
           </div>
-
-          <div className="hidden lg:block"><ThemeSwitcher compact /></div>
 
           <button
             type="button"
