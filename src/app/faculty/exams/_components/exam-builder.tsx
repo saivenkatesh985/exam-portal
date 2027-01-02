@@ -755,7 +755,7 @@ export function ExamBuilder({ examId }: { examId?: string }) {
                         />
                         {Boolean(form.watch("enableViolationScoring")) && (
                           <div className="mt-2 max-w-[220px] space-y-1.5">
-                            <Label htmlFor="violationPenaltyPoints">Penalty point if violation</Label>
+                            <Label htmlFor="violationPenaltyPoints">Penalty points per violation</Label>
                             <Input
                               id="violationPenaltyPoints"
                               type="number"
