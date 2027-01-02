@@ -28,6 +28,7 @@ interface AccessRow {
   bonusAttempts: number;
   attemptLimitOverride: number | null;
   note: string | null;
+  external?: boolean;
 }
 
 interface AccessResponse {
@@ -176,8 +177,8 @@ export default function ExamAttemptAccessPage() {
           <div className="min-w-[220px] flex-1 space-y-1">
             <Label htmlFor="access-action" className="text-xs">Action</Label>
             <Select id="access-action" value={action} onChange={(e) => setAction(e.target.value as AccessAction)}>
-              <option value="grant_access">Grant Access</option>
-              <option value="revoke_access">Revoke Access</option>
+              <option value="grant_access">Enable Access (Grant)</option>
+              <option value="revoke_access">Disable Access (Revoke)</option>
               <option value="grant_bonus">Grant +1 Bonus Attempt</option>
               <option value="set_limit">Set Custom Attempt Limit</option>
               <option value="reset_access">Reset / Unlock Access</option>
@@ -319,13 +320,16 @@ export default function ExamAttemptAccessPage() {
                   {r.attemptLimitOverride !== null && <Badge variant="secondary" className="ml-1">cap {r.attemptLimitOverride}</Badge>}
                 </td>
                 <td className="px-3 py-2.5">
-                  {r.accessGranted ? <Badge variant="success">Granted</Badge> : <Badge variant="secondary">Not granted</Badge>}
+                  <div className="flex flex-wrap items-center gap-1">
+                    {r.accessGranted ? <Badge variant="success">Enabled</Badge> : <Badge variant="secondary">Disabled</Badge>}
+                    {r.external && <Badge variant="info">External</Badge>}
+                  </div>
                 </td>
                 <td className="px-3 py-2.5 text-right">
                   <div className="flex flex-wrap justify-end gap-1.5">
                     <Button size="sm" variant={r.accessGranted ? "outline" : "default"} disabled={saving} onClick={() => void apply([r.studentId], r.accessGranted ? "revoke_access" : "grant_access")}>
                       {r.accessGranted ? <Lock className="h-3 w-3" /> : <Unlock className="h-3 w-3" />}
-                      {r.accessGranted ? "Revoke" : "Grant"}
+                      {r.accessGranted ? "Disable" : "Enable"}
                     </Button>
                     <Button size="sm" variant="outline" disabled={saving} onClick={() => void apply([r.studentId], "grant_bonus")}>
                       <UserPlus className="h-3 w-3" /> +1 Attempt

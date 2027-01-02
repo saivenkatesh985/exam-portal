@@ -11,10 +11,15 @@ type AccessUpdateInput = z.infer<typeof studentAccessUpdateSchema>;
 export async function listStudentAccess(examId: string, actor: AuthUser) {
   const exam = await assertExamManageable(examId, actor);
 
+  const overridesAll = await prisma.studentExamOverride.findMany({ where: { examId } });
+  const overrideStudentIds = overridesAll.map((o) => o.studentId);
   const studentWhere = {
     role: "STUDENT",
     isActive: true,
-    ...(exam.classId ? { enrollments: { some: { classId: exam.classId, roleInClass: "STUDENT" } } } : {}),
+    OR: [
+      ...(exam.classId ? [{ enrollments: { some: { classId: exam.classId, roleInClass: "STUDENT" } } }] : [{}]),
+      ...(overrideStudentIds.length ? [{ id: { in: overrideStudentIds } }] : []),
+    ],
   };
   const [students, overrides, attempts] = await Promise.all([
     prisma.user.findMany({
@@ -22,11 +27,12 @@ export async function listStudentAccess(examId: string, actor: AuthUser) {
       select: {
         id: true, name: true, email: true, rollNo: true, employeeId: true,
         studentClass: true, branch: true, section: true,
+        enrollments: { where: { roleInClass: "STUDENT" }, select: { classId: true, roleInClass: true } },
       },
       orderBy: [{ rollNo: "asc" }, { name: "asc" }],
       take: 1000,
     }),
-    prisma.studentExamOverride.findMany({ where: { examId } }),
+    Promise.resolve(overridesAll),
     prisma.attempt.findMany({
       where: { examId },
       select: { studentId: true, status: true, totalScore: true, submittedAt: true, attemptNumber: true },
@@ -62,6 +68,7 @@ export async function listStudentAccess(examId: string, actor: AuthUser) {
       bonusAttempts: ov?.bonusAttempts ?? 0,
       attemptLimitOverride: ov?.attemptLimitOverride ?? null,
       note: ov?.note ?? ov?.overrideReason ?? null,
+      external: Boolean(ov) && !(exam.classId ? s.enrollments.some((e) => e.classId === exam.classId && e.roleInClass === "STUDENT") : false),
     };
   });
 
