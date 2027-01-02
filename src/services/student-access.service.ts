@@ -143,3 +143,72 @@ export async function updateStudentAccess(examId: string, input: AccessUpdateInp
 
   return { examId, action: input.action, updated };
 }
+
+/** Faculty bulk external access by Roll No: grant or disable multiple students at once, even outside the class/window. */
+export async function updateExternalAccessByRollNo(
+  examId: string,
+  raw: string,
+  action: "grant" | "disable",
+  note: string | undefined,
+  actor: AuthUser
+) {
+  const exam = await assertExamManageable(examId, actor);
+  const rollNos = Array.from(
+    new Set(
+      String(raw || "")
+        .split(/[\s,;]+/)
+        .map((r) => r.trim().toUpperCase())
+        .filter(Boolean)
+    )
+  );
+  if (rollNos.length === 0) throw new HttpError(400, "Enter at least one Roll Number");
+  if (rollNos.length > 500) throw new HttpError(400, "Maximum 500 Roll Numbers per request");
+
+  const students = await prisma.user.findMany({
+    where: { role: "STUDENT", isActive: true, OR: [{ rollNo: { in: rollNos } }, { employeeId: { in: rollNos } }] },
+    select: { id: true, name: true, rollNo: true, employeeId: true },
+  });
+  const byRoll = new Map<string, (typeof students)[number]>();
+  for (const s of students) {
+    if (s.rollNo) byRoll.set(s.rollNo.toUpperCase(), s);
+    if (s.employeeId) byRoll.set(s.employeeId.toUpperCase(), s);
+  }
+
+  const updated: Array<{ rollNo: string; name: string; accessGranted: boolean }> = [];
+  const notFound = rollNos.filter((r) => !byRoll.has(r));
+
+  for (const rollNo of rollNos) {
+    const student = byRoll.get(rollNo);
+    if (!student) continue;
+    const accessGranted = action === "grant";
+    await prisma.studentExamOverride.upsert({
+      where: { examId_studentId: { examId, studentId: student.id } },
+      create: {
+        examId,
+        studentId: student.id,
+        accessGranted,
+        note: note?.trim() || `${accessGranted ? "External access granted" : "Access disabled"} by faculty`,
+        overrideReason: note?.trim() || `External roll-number ${accessGranted ? "grant" : "disable"}`,
+        grantedById: actor.id,
+      },
+      update: {
+        accessGranted,
+        note: note?.trim() || `${accessGranted ? "External access granted" : "Access disabled"} by faculty`,
+        overrideReason: note?.trim() || `External roll-number ${accessGranted ? "grant" : "disable"}`,
+        grantedById: actor.id,
+      },
+    });
+    updated.push({ rollNo: student.rollNo || rollNo, name: student.name, accessGranted });
+  }
+
+  await logAudit({
+    actor,
+    action: action === "grant" ? "EXTERNAL_ACCESS_GRANTED" : "EXTERNAL_ACCESS_DISABLED",
+    targetType: "Exam",
+    targetId: examId,
+    reason: note?.trim() || null,
+    details: { examTitle: exam.title, action, rollNos, updatedCount: updated.length, notFound, at: new Date().toISOString() },
+  });
+
+  return { examId, action, updated, notFound };
+}

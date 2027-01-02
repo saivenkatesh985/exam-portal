@@ -10,7 +10,7 @@ import { PageHeader, StatusBadge } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input, Label, Select } from "@/components/ui/input";
+import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { EmptyState, Skeleton, Table } from "@/components/ui/misc";
 
 interface AccessRow {
@@ -54,6 +54,10 @@ export default function ExamAttemptAccessPage() {
   const [attemptLimit, setAttemptLimit] = React.useState("3");
   const [note, setNote] = React.useState("");
   const [saving, setSaving] = React.useState(false);
+  const [rollNosText, setRollNosText] = React.useState("");
+  const [externalNote, setExternalNote] = React.useState("");
+  const [externalBusy, setExternalBusy] = React.useState(false);
+  const [externalResult, setExternalResult] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -92,6 +96,39 @@ export default function ExamAttemptAccessPage() {
       await load();
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function applyExternalAccess(action: "grant" | "disable") {
+    if (!rollNosText.trim()) {
+      toast.error("Enter one or more Roll Numbers");
+      return;
+    }
+    setExternalBusy(true);
+    setExternalResult(null);
+    try {
+      const res = await apiFetch<{
+        updated: Array<{ rollNo: string; name: string; accessGranted: boolean }>;
+        notFound: string[];
+      }>(`/api/exams/${examId}/student-access/by-roll-no`, {
+        method: "POST",
+        body: JSON.stringify({ rollNos: rollNosText, action, note: externalNote.trim() || undefined }),
+      });
+      const verb = action === "grant" ? "External access granted" : "Access disabled";
+      setExternalResult(
+        `${verb} for ${res.updated.length} student${res.updated.length === 1 ? "" : "s"}` +
+          (res.notFound.length ? ` · Roll No not found: ${res.notFound.join(", ")}` : "")
+      );
+      toast.success(`${verb} for ${res.updated.length} student${res.updated.length === 1 ? "" : "s"}`);
+      if (res.updated.length) {
+        setRollNosText("");
+        setExternalNote("");
+        await load();
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not update external access");
+    } finally {
+      setExternalBusy(false);
     }
   }
 
@@ -166,6 +203,57 @@ export default function ExamAttemptAccessPage() {
           >
             <CheckCircle2 className="h-4 w-4" /> Bulk Approve All
           </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">External Access by Roll No</CardTitle>
+          <CardDescription>
+            Grant or disable access for multiple students at once — including students outside the class roster or after the exam window has ended. Audit logged.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="external-roll-nos" className="text-xs font-bold uppercase tracking-wider text-slate-700">
+              Roll Numbers (comma, space or new line separated)
+            </Label>
+            <Textarea
+              id="external-roll-nos"
+              rows={2}
+              value={rollNosText}
+              onChange={(e) => setRollNosText(e.target.value)}
+              placeholder="25EU05R0001, 25EU05R0002, 25EU05R0003"
+              className="font-mono uppercase"
+              disabled={externalBusy}
+            />
+            <p className="text-[11px] text-slate-400">Enter multiple Roll Numbers to give external access or disable access in one action.</p>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="external-note" className="text-xs font-bold uppercase tracking-wider text-slate-700">
+              Reason / Note (optional)
+            </Label>
+            <Input
+              id="external-note"
+              value={externalNote}
+              onChange={(e) => setExternalNote(e.target.value)}
+              placeholder="e.g. Special external permission"
+              disabled={externalBusy}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button disabled={externalBusy || !rollNosText.trim()} onClick={() => void applyExternalAccess("grant")}>
+              <Unlock className="h-4 w-4" /> Grant External Access
+            </Button>
+            <Button variant="outline" disabled={externalBusy || !rollNosText.trim()} onClick={() => void applyExternalAccess("disable")}>
+              <Lock className="h-4 w-4" /> Disable Access by Roll No
+            </Button>
+          </div>
+          {externalResult && (
+            <div role="alert" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+              {externalResult}
+            </div>
+          )}
         </CardContent>
       </Card>
 

@@ -49,6 +49,11 @@ export async function assertExamVisible(examId: string, actor: AuthUser) {
   if (!exam) throw new HttpError(404, "Exam not found");
   if (actor.role !== "STUDENT") return exam;
   if (!exam.isEnabled) throw new HttpError(403, "This exam is currently disabled by your faculty");
+  const override = await prisma.studentExamOverride.findUnique({
+    where: { examId_studentId: { examId, studentId: actor.id } },
+    select: { accessGranted: true },
+  });
+  if (override?.accessGranted) return exam;
   if (!exam.isPublished) throw new HttpError(403, "This exam is not published");
   if (exam.classId) {
     const classIds = await getStudentClassIds(actor.id);
@@ -89,10 +94,19 @@ export async function listExams(actor: AuthUser) {
     });
   }
   const classIds = await getStudentClassIds(actor.id);
+  const grantedOverrides = await prisma.studentExamOverride.findMany({
+    where: { studentId: actor.id, accessGranted: true },
+    select: { examId: true },
+  });
+  const grantedExamIds = grantedOverrides.map((o) => o.examId);
   const exams = await prisma.exam.findMany({
     where: {
       isPublished: true,
-      OR: [{ classId: null }, ...(classIds.length ? [{ classId: { in: classIds } }] : [])],
+      OR: [
+        { classId: null },
+        ...(classIds.length ? [{ classId: { in: classIds } }] : []),
+        ...(grantedExamIds.length ? [{ id: { in: grantedExamIds } }] : []),
+      ],
     },
     orderBy: { startTime: "asc" },
     include: {
