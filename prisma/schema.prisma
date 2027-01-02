@@ -101,6 +101,9 @@ model Exam {
   resultsPublished       Boolean  @default(false)
   resultReleaseMode      String   @default("MANUAL_PUBLISH") // INSTANT | MANUAL_PUBLISH
   accessKey              String?
+  accessKeyIssuedAt      DateTime?
+  accessKeyValidMinutes  Int      @default(30)
+  isEnabled              Boolean  @default(true)
   autoSubmitOnViolation    Boolean  @default(true)
   maxViolations            Int      @default(3)
   enableViolationScoring   Boolean  @default(false) // opt-in; OFF by default

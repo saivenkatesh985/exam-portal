@@ -22,9 +22,18 @@ const GRACE_SECONDS = 15;
 
 export function attemptDeadline(
   attempt: { startedAt: Date; extraMinutes?: number | null },
-  exam: { durationMinutes: number; endTime: Date; timingMode?: string | null }
+  exam: { durationMinutes: number; endTime: Date; timingMode?: string | null },
+  accessGranted = false
 ): Date {
-  return computeAttemptDeadline(attempt, exam);
+  return computeAttemptDeadline(attempt, exam, accessGranted);
+}
+
+async function hasLateAccessOverride(studentId: string, examId: string): Promise<boolean> {
+  const ov = await prisma.studentExamOverride.findUnique({
+    where: { examId_studentId: { examId, studentId } },
+    select: { accessGranted: true },
+  });
+  return Boolean(ov?.accessGranted);
 }
 
 /** Only the exam's owning Faculty or an Admin may grant per-student overrides. */
@@ -62,7 +71,11 @@ export async function finalizeExpiredAttempts(): Promise<number> {
   const now = Date.now();
   let count = 0;
   for (const attempt of expired) {
-    const deadline = attemptDeadline(attempt, attempt.exam);
+    const deadline = attemptDeadline(
+      attempt,
+      attempt.exam,
+      await hasLateAccessOverride(attempt.studentId, attempt.examId)
+    );
     if (now > deadline.getTime() + GRACE_SECONDS * 1000) {
       await submitAttemptInternal(attempt.id, true);
       count++;
@@ -83,8 +96,12 @@ export async function startOrResumeAttempt(examId: string, actor: AuthUser, acce
   if (!exam) throw new HttpError(404, "Exam not found");
   const now = new Date();
   if (exam.isLocked) throw new HttpError(403, "This exam is locked by the administrator");
+  if (!exam.isEnabled) throw new HttpError(403, "This exam is currently disabled by your faculty");
   if (!exam.isPublished && !override?.accessGranted) throw new HttpError(403, "This exam is not published");
-  if (now < exam.startTime) throw new HttpError(403, "This exam has not started yet");
+  // Faculty-granted access permits starting even outside the scheduled window.
+  if (!override?.accessGranted && now < exam.startTime) {
+    throw new HttpError(403, "This exam has not started yet");
+  }
 
   // Resume an in-progress attempt without consuming a new attempt.
   const active = await prisma.attempt.findFirst({
@@ -92,8 +109,8 @@ export async function startOrResumeAttempt(examId: string, actor: AuthUser, acce
     orderBy: { attemptNumber: "desc" },
   });
   if (active) {
-    // An active attempt may legitimately extend past the exam window via granted extra time.
-    if (Date.now() > attemptDeadline(active, exam).getTime() + GRACE_SECONDS * 1000) {
+    // An active attempt may legitimately extend past the exam window via granted extra time or late access.
+    if (Date.now() > attemptDeadline(active, exam, Boolean(override?.accessGranted)).getTime() + GRACE_SECONDS * 1000) {
       await submitAttemptInternal(active.id, true);
       throw new HttpError(409, "Time expired — your attempt was submitted automatically");
     }
@@ -103,12 +120,13 @@ export async function startOrResumeAttempt(examId: string, actor: AuthUser, acce
   if (exam.restrictToGrantedStudents && !override?.accessGranted) {
     throw new HttpError(403, "Access to this exam has not been granted by your faculty");
   }
-  if (now > exam.endTime && (exam.timingMode || "BOTH").toUpperCase() !== "DURATION") {
+  if (!override?.accessGranted && now > exam.endTime && (exam.timingMode || "BOTH").toUpperCase() !== "DURATION") {
     throw new HttpError(403, "This exam window has ended");
   }
 
+  // Access code has no expiry; explicitly granted students bypass it.
   const requiredKey = exam.accessKey?.trim();
-  if (requiredKey) {
+  if (requiredKey && !override?.accessGranted) {
     const provided = (accessKey ?? "").trim();
     if (!provided || provided.toUpperCase() !== requiredKey.toUpperCase()) {
       throw new HttpError(403, "Invalid access key. Please enter the access key provided by your faculty.");
@@ -153,7 +171,7 @@ export async function getAttemptForTaking(examId: string, actor: AuthUser, expli
     prisma.studentExamOverride.findUnique({ where: { examId_studentId: { examId, studentId: actor.id } } }),
   ]);
   const answerMap = new Map(answers.map((a) => [a.questionId, a]));
-  const deadline = attemptDeadline(attempt, exam);
+  const deadline = attemptDeadline(attempt, exam, await hasLateAccessOverride(attempt.studentId, attempt.examId));
   const max = allowedAttempts(override?.attemptLimitOverride ?? exam.maxAttempts, override?.bonusAttempts ?? 0);
 
   return {
@@ -213,7 +231,7 @@ export async function saveAnswer(attemptId: string, input: SaveAnswerInput, acto
   if (attempt.studentId !== actor.id) throw new HttpError(403, "Not your attempt");
   if (attempt.status !== "IN_PROGRESS") throw new HttpError(409, "This attempt is no longer active");
 
-  const deadline = attemptDeadline(attempt, attempt.exam);
+  const deadline = attemptDeadline(attempt, attempt.exam, await hasLateAccessOverride(attempt.studentId, attempt.examId));
   if (Date.now() > deadline.getTime() + GRACE_SECONDS * 1000) {
     await submitAttemptInternal(attemptId, true);
     throw new HttpError(409, "Time expired — your attempt was submitted automatically");
@@ -456,7 +474,7 @@ export async function submitAttempt(attemptId: string, actor: AuthUser) {
   if (attempt.studentId !== actor.id) throw new HttpError(403, "Not your attempt");
   if (attempt.status !== "IN_PROGRESS") throw new HttpError(409, "Attempt already submitted");
 
-  const deadline = attemptDeadline(attempt, attempt.exam);
+  const deadline = attemptDeadline(attempt, attempt.exam, await hasLateAccessOverride(attempt.studentId, attempt.examId));
   // Server-side expiry check even if client attempts a late submit (15s grace for network).
   if (Date.now() > deadline.getTime() + GRACE_SECONDS * 1000) {
     return submitAttemptInternal(attemptId, true);
@@ -770,7 +788,7 @@ export async function getActiveAttemptDeadline(examId: string, actor: AuthUser) 
     orderBy: { attemptNumber: "desc" },
   });
   if (!attempt) throw new HttpError(404, "No active attempt");
-  const deadline = attemptDeadline(attempt, exam);
+  const deadline = attemptDeadline(attempt, exam, await hasLateAccessOverride(attempt.studentId, attempt.examId));
   return {
     attemptId: attempt.id,
     attemptNumber: attempt.attemptNumber,
@@ -800,7 +818,7 @@ export async function grantExtraTime(examId: string, studentId: string, input: E
       extraTimeNote: input.note?.trim() || attempt.extraTimeNote,
     },
   });
-  const deadline = attemptDeadline(updated, exam);
+  const deadline = attemptDeadline(updated, exam, await hasLateAccessOverride(updated.studentId, updated.examId));
   const note = input.note?.trim() || null;
 
   await logAudit({

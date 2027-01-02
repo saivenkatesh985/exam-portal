@@ -87,6 +87,7 @@ const formSchema = z
     shuffleOptions: z.boolean(),
     startTime: z.string().min(1, "Start time is required"),
     endTime: z.string().min(1, "End time is required"),
+    isEnabled: z.boolean().default(true),
     isPublished: z.boolean(),
     resultsPublished: z.boolean(),
     resultReleaseMode: z.enum(RESULT_RELEASE_MODES),
@@ -122,6 +123,7 @@ type ExamFormValues = z.infer<typeof formSchema>;
 type QuestionPayload = z.infer<typeof questionSchema>;
 
 const ATTEMPT_PRESETS = [1, 2, 3, 5, null] as const;
+const DURATION_PRESETS = [10, 20, 30, 50] as const;
 
 function toTimingMode(value: string | null | undefined): TimingMode {
   return TIMING_MODES.includes(value as TimingMode) ? (value as TimingMode) : "BOTH";
@@ -184,6 +186,7 @@ export function ExamBuilder({ examId }: { examId?: string }) {
       shuffleOptions: false,
       startTime: defaultStart(),
       endTime: defaultEnd(),
+      isEnabled: true,
       isPublished: false,
       resultsPublished: false,
       resultReleaseMode: "MANUAL_PUBLISH",
@@ -225,6 +228,7 @@ export function ExamBuilder({ examId }: { examId?: string }) {
           shuffleOptions: examData.shuffleOptions,
           startTime: toLocalInput(examData.startTime),
           endTime: toLocalInput(examData.endTime),
+          isEnabled: examData.isEnabled ?? true,
           isPublished: examData.isPublished,
           resultsPublished: examData.resultsPublished,
           resultReleaseMode: examData.resultReleaseMode === "INSTANT" ? "INSTANT" : "MANUAL_PUBLISH",
@@ -283,7 +287,10 @@ export function ExamBuilder({ examId }: { examId?: string }) {
         shuffleQuestions: values.shuffleQuestions,
         shuffleOptions: values.shuffleOptions,
         startTime: new Date(values.startTime).toISOString(),
-        endTime: new Date(values.endTime).toISOString(),
+        endTime: values.timingMode === "DURATION"
+          ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
+          : new Date(values.endTime).toISOString(),
+        isEnabled: values.isEnabled,
         isPublished: values.isPublished,
         resultsPublished: values.resultsPublished,
         resultReleaseMode: values.resultReleaseMode,
@@ -504,7 +511,32 @@ export function ExamBuilder({ examId }: { examId?: string }) {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="durationMinutes">Duration (minutes)</Label>
-                    <Input id="durationMinutes" type="number" min={1} max={600} {...form.register("durationMinutes")} />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {DURATION_PRESETS.map((preset) => {
+                        const active = Number(form.watch("durationMinutes")) === preset;
+                        return (
+                          <Button
+                            key={preset}
+                            type="button"
+                            size="sm"
+                            variant={active ? "default" : "outline"}
+                            aria-pressed={active}
+                            onClick={() => form.setValue("durationMinutes", preset, { shouldDirty: true })}
+                          >
+                            {preset} min
+                          </Button>
+                        );
+                      })}
+                      <Input
+                        id="durationMinutes"
+                        type="number"
+                        min={1}
+                        max={600}
+                        className="h-9 w-24"
+                        placeholder="Custom"
+                        {...form.register("durationMinutes")}
+                      />
+                    </div>
                     {form.formState.errors.durationMinutes && (
                       <p className="text-xs text-destructive">{form.formState.errors.durationMinutes.message}</p>
                     )}
@@ -579,12 +611,14 @@ export function ExamBuilder({ examId }: { examId?: string }) {
                     <div className="space-y-2">
                       <Label htmlFor="timingMode">Timing Mode</Label>
                       <Select id="timingMode" {...form.register("timingMode")}>
-                        <option value="BOTH">Duration &amp; Schedule Window</option>
-                        <option value="DURATION">Duration Only</option>
-                        <option value="WINDOW">Schedule Window Only</option>
+                        <option value="BOTH">Window + Duration (From–To &amp; time limit)</option>
+                        <option value="DURATION">Duration Only (No window expiry)</option>
+                        <option value="WINDOW">Window Only (From–To date &amp; time)</option>
                       </Select>
                       <p className="text-[11px] text-muted-foreground">
-                        {timingModeDescription(watchedTimingMode)}
+                        {watchedTimingMode === "DURATION"
+                          ? "No exam window expiry — controlled by Enable/Disable and per-student access grants. Access code has no expiry."
+                          : timingModeDescription(watchedTimingMode)}
                       </p>
                     </div>
 
@@ -663,6 +697,15 @@ export function ExamBuilder({ examId }: { examId?: string }) {
                       </p>
                     )}
 
+                    <div className="rounded-md border border-emerald-200 bg-emerald-50/50 p-3">
+                      <Toggle
+                        label="Exam Enabled"
+                        description="Turn off to disable student access to this exam without deleting it. You can re-enable anytime."
+                        checked={form.watch("isEnabled")}
+                        onCheckedChange={(v) => form.setValue("isEnabled", v, { shouldDirty: true })}
+                      />
+                    </div>
+
                     <div className="rounded-md border border-blue-200 bg-blue-50/50 p-3">
                       <Toggle
                         label="Restrict to granted students"
@@ -736,7 +779,7 @@ export function ExamBuilder({ examId }: { examId?: string }) {
                     </Badge>
                   </div>
                   <p className="mb-3 text-xs text-muted-foreground">
-                    Share this key with your students so only authorized students can start the exam. Leave blank to allow open access.
+                    Share this key with your students so only authorized students can start the exam. The access code has no expiry; leave blank for open access.
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
                     <Input

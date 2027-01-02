@@ -44,6 +44,8 @@ export interface FacultyExam {
   maxAttempts?: number | null;
   attemptScorePolicy?: "LATEST" | "HIGHEST" | "FIRST" | string;
   accessKey?: string | null;
+  accessKeyIssuedAt?: string | null;
+  isEnabled?: boolean;
   autoSubmitOnViolation?: boolean;
   maxViolations?: number;
   enableViolationScoring?: boolean;

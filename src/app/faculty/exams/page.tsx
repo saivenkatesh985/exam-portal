@@ -252,6 +252,28 @@ export default function FacultyExamsPage() {
                         <Button variant="secondary" size="sm"><BarChart3 className="h-3.5 w-3.5" /> Analytics</Button>
                       </Link>
                       <Button
+                        variant={exam.isEnabled === false ? "default" : "outline"}
+                        size="sm"
+                        disabled={busyId === exam.id}
+                        onClick={async () => {
+                          setBusyId(exam.id);
+                          try {
+                            await apiFetch(`/api/exams/${exam.id}`, {
+                              method: "PATCH",
+                              body: JSON.stringify({ isEnabled: exam.isEnabled === false }),
+                            });
+                            toast.success(exam.isEnabled === false ? "Exam enabled" : "Exam disabled");
+                            await load();
+                          } catch (err) {
+                            toast.error(err instanceof Error ? err.message : "Could not update exam");
+                          } finally {
+                            setBusyId(null);
+                          }
+                        }}
+                      >
+                        {exam.isEnabled === false ? "Enable" : "Disable"}
+                      </Button>
+                      <Button
                         variant="outline"
                         size="sm"
                         disabled={busyId === exam.id}

@@ -48,6 +48,7 @@ export async function assertExamVisible(examId: string, actor: AuthUser) {
   const exam = await prisma.exam.findUnique({ where: { id: examId } });
   if (!exam) throw new HttpError(404, "Exam not found");
   if (actor.role !== "STUDENT") return exam;
+  if (!exam.isEnabled) throw new HttpError(403, "This exam is currently disabled by your faculty");
   if (!exam.isPublished) throw new HttpError(403, "This exam is not published");
   if (exam.classId) {
     const classIds = await getStudentClassIds(actor.id);
@@ -109,7 +110,7 @@ export async function listExams(actor: AuthUser) {
   });
   const overrides = await prisma.studentExamOverride.findMany({
     where: { studentId: actor.id, examId: { in: exams.map((e) => e.id) } },
-    select: { examId: true, bonusAttempts: true, attemptLimitOverride: true },
+    select: { examId: true, bonusAttempts: true, attemptLimitOverride: true, accessGranted: true },
   });
   const overrideByExam = new Map(overrides.map((o) => [o.examId, o]));
   const now = Date.now();
@@ -127,8 +128,15 @@ export async function listExams(actor: AuthUser) {
       attemptsRemaining: maxAllowed === null ? null : Math.max(0, maxAllowed - completed),
       attemptsUsed: completed,
       requiresAccessKey: Boolean(accessKey && accessKey.trim().length > 0),
+      accessGranted: ov?.accessGranted ?? false,
       attempts: exam.resultsPublished ? exam.attempts : exam.attempts.map((a) => ({ ...a, totalScore: 0, isPassed: false })),
-      phase: now < exam.startTime.getTime() ? "UPCOMING" : now > exam.endTime.getTime() ? "COMPLETED" : "LIVE",
+      phase: !exam.isEnabled
+        ? "DISABLED"
+        : now < exam.startTime.getTime() && !ov?.accessGranted
+          ? "UPCOMING"
+          : (exam.timingMode || "BOTH").toUpperCase() === "DURATION" || ov?.accessGranted || now <= exam.endTime.getTime()
+            ? "LIVE"
+            : "COMPLETED",
     };
   });
 }
@@ -202,6 +210,7 @@ export async function createExam(input: CreateExamInput, actor: AuthUser) {
       resultsPublished: input.resultsPublished,
       resultReleaseMode: input.resultReleaseMode,
       accessKey: input.accessKey ? input.accessKey.trim().toUpperCase() : null,
+      accessKeyIssuedAt: input.accessKey ? new Date() : null,
       autoSubmitOnViolation: input.autoSubmitOnViolation,
       maxViolations: input.maxViolations,
       enableViolationScoring: input.enableViolationScoring,
@@ -239,8 +248,12 @@ export async function updateExam(id: string, input: UpdateExamInput, actor: Auth
     resultsPublished: input.resultsPublished,
     resultReleaseMode: input.resultReleaseMode,
     ...(input.accessKey !== undefined
-      ? { accessKey: input.accessKey ? input.accessKey.trim().toUpperCase() : null }
+      ? {
+          accessKey: input.accessKey ? input.accessKey.trim().toUpperCase() : null,
+          accessKeyIssuedAt: input.accessKey ? new Date() : null,
+        }
       : {}),
+    ...(input.isEnabled !== undefined ? { isEnabled: input.isEnabled } : {}),
     autoSubmitOnViolation: input.autoSubmitOnViolation,
     maxViolations: input.maxViolations,
     enableViolationScoring: input.enableViolationScoring,
@@ -254,6 +267,9 @@ export async function updateExam(id: string, input: UpdateExamInput, actor: Auth
   const exam = await prisma.exam.update({ where: { id }, data });
   if (input.isLocked !== undefined && input.isLocked !== existing.isLocked && isSuperiorAdmin(actor)) {
     await logAudit({ actor, action: input.isLocked ? "EXAM_LOCK" : "EXAM_UNLOCK", targetType: "Exam", targetId: id });
+  }
+  if (input.isEnabled !== undefined && input.isEnabled !== existing.isEnabled) {
+    await logAudit({ actor, action: input.isEnabled ? "EXAM_ENABLED" : "EXAM_DISABLED", targetType: "Exam", targetId: id });
   }
   if (input.resultsPublished !== undefined && input.resultsPublished !== existing.resultsPublished) {
     await logAudit({ actor, action: input.resultsPublished ? "RESULT_PUBLISH" : "RESULT_UNPUBLISH", targetType: "Exam", targetId: id });

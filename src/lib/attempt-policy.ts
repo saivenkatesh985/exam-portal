@@ -14,17 +14,37 @@ export interface PolicyExam {
   endTime: Date | string;
   startTime?: Date | string;
   timingMode?: string | null;
+  accessKeyIssuedAt?: Date | string | null;
+  accessKeyValidMinutes?: number | null;
+}
+
+/** Access code is valid for accessKeyValidMinutes (default 30) from issue; <=0 means no expiry. */
+export function accessKeyExpiry(exam: Pick<PolicyExam, "accessKeyIssuedAt" | "accessKeyValidMinutes">): Date | null {
+  if (!exam.accessKeyIssuedAt) return null;
+  const minutes = exam.accessKeyValidMinutes ?? 30;
+  if (minutes <= 0) return null;
+  return new Date(new Date(exam.accessKeyIssuedAt).getTime() + minutes * 60 * 1000);
+}
+
+export function isAccessKeyExpired(
+  exam: Pick<PolicyExam, "accessKeyIssuedAt" | "accessKeyValidMinutes">,
+  now = Date.now()
+): boolean {
+  const expiry = accessKeyExpiry(exam);
+  return Boolean(expiry && now > expiry.getTime());
 }
 
 /**
- * Authoritative deadline including timing mode and granted extra time.
- * - DURATION : startedAt + durationMinutes + extraMinutes
+ * Authoritative deadline including timing mode, granted late access, and extra time.
+ * - DURATION : startedAt + durationMinutes + extraMinutes (no window expiry)
  * - WINDOW   : endTime + extraMinutes
  * - BOTH     : min(startedAt + durationMinutes, endTime) + extraMinutes (default)
+ * - Granted late access after window end falls back to duration-only so the student gets full time.
  */
 export function computeAttemptDeadline(
   attempt: { startedAt: Date | string; extraMinutes?: number | null },
-  exam: PolicyExam
+  exam: PolicyExam,
+  accessGranted = false
 ): Date {
   const started = new Date(attempt.startedAt).getTime();
   const extraMs = Math.max(0, Number(attempt.extraMinutes) || 0) * 60 * 1000;
@@ -38,11 +58,11 @@ export function computeAttemptDeadline(
       base = durationEnd;
       break;
     case "WINDOW":
-      base = windowEnd;
+      base = accessGranted && started > windowEnd ? durationEnd : windowEnd;
       break;
     case "BOTH":
     default:
-      base = Math.min(durationEnd, windowEnd);
+      base = accessGranted && started > windowEnd ? durationEnd : Math.min(durationEnd, windowEnd);
       break;
   }
   return new Date(base + extraMs);
