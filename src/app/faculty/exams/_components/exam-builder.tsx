@@ -463,6 +463,9 @@ export function ExamBuilder({ examId }: { examId?: string }) {
               </Button>
             )}
             {isEdit && (
+              <LinkButton href={`/faculty/exams/${examId}`}>Student Access</LinkButton>
+            )}
+            {isEdit && (
               <LinkButton href={`/faculty/exams/${examId}/grading`}>Grading Queue</LinkButton>
             )}
           </div>

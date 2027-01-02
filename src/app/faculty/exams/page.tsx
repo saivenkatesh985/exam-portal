@@ -13,6 +13,7 @@ import {
   Loader2,
   Plus,
   Search,
+  ShieldCheck,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -242,6 +243,9 @@ export default function FacultyExamsPage() {
                       >
                         <Download className="h-3.5 w-3.5" /> Question Paper
                       </Button>
+                      <Link href={`/faculty/exams/${exam.id}`}>
+                        <Button variant="outline" size="sm"><ShieldCheck className="h-3.5 w-3.5" /> Student Access</Button>
+                      </Link>
                       <Link href={`/faculty/exams/${exam.id}/edit`}>
                         <Button variant="outline" size="sm"><FilePenLine className="h-3.5 w-3.5" /> Edit</Button>
                       </Link>
