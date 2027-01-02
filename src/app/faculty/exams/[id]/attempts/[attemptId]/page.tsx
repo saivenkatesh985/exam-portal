@@ -53,7 +53,6 @@ type ResponseSheet = ExamAttemptResponseSheet & {
     extraMinutes?: number;
     extraTimeNote?: string | null;
     fullscreenExitCount?: number;
-    extensionOrAiAlertCount?: number;
     autoSubmittedForViolation?: boolean;
     violationReason?: string | null;
     violationLogJson?: string | null;

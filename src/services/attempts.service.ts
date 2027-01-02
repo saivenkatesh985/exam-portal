@@ -284,10 +284,10 @@ export async function saveAnswer(attemptId: string, input: SaveAnswerInput, acto
 }
 
 function buildViolationReason(
-  counts: { tabSwitchCount: number; fullscreenExitCount: number; extensionOrAiAlertCount: number },
+  counts: { tabSwitchCount: number; fullscreenExitCount: number },
   maxViolations: number
 ): string {
-  return `Auto-submitted after reaching the violation limit (${maxViolations}): ${counts.tabSwitchCount} tab switch(es) + ${counts.fullscreenExitCount} fullscreen exit(s) + ${counts.extensionOrAiAlertCount} focus/copy/AI alert(s).`;
+  return `Auto-submitted after reaching the violation limit (${maxViolations}): ${counts.tabSwitchCount} tab switch(es) + ${counts.fullscreenExitCount} fullscreen exit(s).`;
 }
 
 export interface ViolationEvent {
@@ -320,7 +320,6 @@ async function applyViolationIncrements(
     id: string;
     tabSwitchCount: number;
     fullscreenExitCount: number;
-    extensionOrAiAlertCount: number;
     violationLogJson: string | null;
     violationReason: string | null;
     exam: { autoSubmitOnViolation: boolean; maxViolations: number; enableViolationScoring: boolean; violationPenaltyPoints: number };
@@ -328,17 +327,15 @@ async function applyViolationIncrements(
   input: {
     tabSwitchIncrement?: number;
     fullscreenExitIncrement?: number;
-    extensionOrAiAlertIncrement?: number;
     events?: ViolationEvent[];
   }
 ) {
   const counts = {
     tabSwitchCount: attempt.tabSwitchCount + Math.max(0, input.tabSwitchIncrement ?? 0),
     fullscreenExitCount: attempt.fullscreenExitCount + Math.max(0, input.fullscreenExitIncrement ?? 0),
-    extensionOrAiAlertCount: attempt.extensionOrAiAlertCount + Math.max(0, input.extensionOrAiAlertIncrement ?? 0),
   };
   const log = [...parseViolationLog(attempt.violationLogJson), ...(input.events ?? [])].slice(-500);
-  const totalViolations = counts.tabSwitchCount + counts.fullscreenExitCount + counts.extensionOrAiAlertCount;
+  const totalViolations = counts.tabSwitchCount + counts.fullscreenExitCount;
   const maxViolations = attempt.exam.maxViolations ?? 3;
   const autoSubmitted = Boolean(attempt.exam.autoSubmitOnViolation) && totalViolations >= maxViolations;
   const violationReason = autoSubmitted
@@ -374,7 +371,6 @@ export async function recordViolation(attemptId: string, input: ViolationInput, 
       status: attempt.status,
       tabSwitchCount: attempt.tabSwitchCount,
       fullscreenExitCount: attempt.fullscreenExitCount,
-      extensionOrAiAlertCount: attempt.extensionOrAiAlertCount,
     };
   }
   const result = await applyViolationIncrements(attempt, input);
@@ -441,7 +437,7 @@ async function submitAttemptInternal(attemptId: string, auto = false, violationR
     const totalScore = computeTotalScore(graded);
     const isPassed = totalScore >= attempt.exam.passMarks;
     const totalViolations =
-      attempt.tabSwitchCount + attempt.fullscreenExitCount + attempt.extensionOrAiAlertCount;
+      attempt.tabSwitchCount + attempt.fullscreenExitCount;
     const deduction = attempt.exam.enableViolationScoring
       ? round2(totalViolations * (attempt.exam.violationPenaltyPoints ?? 0))
       : undefined;
@@ -529,8 +525,7 @@ export async function getAttemptResult(attemptId: string, actor: AuthUser) {
         : {
             tabSwitchCount: attempt.tabSwitchCount,
             fullscreenExitCount: attempt.fullscreenExitCount,
-            extensionOrAiAlertCount: attempt.extensionOrAiAlertCount,
-            autoSubmittedForViolation: attempt.autoSubmittedForViolation,
+                  autoSubmittedForViolation: attempt.autoSubmittedForViolation,
             violationReason: attempt.violationReason,
             violationLogJson: attempt.violationLogJson,
             violationDeduction: attempt.violationDeduction,
@@ -631,7 +626,6 @@ export async function getExamAttemptDetail(examId: string, attemptId: string, ac
       isPassed: attempt.isPassed,
       tabSwitchCount: attempt.tabSwitchCount,
       fullscreenExitCount: attempt.fullscreenExitCount,
-      extensionOrAiAlertCount: attempt.extensionOrAiAlertCount,
       autoSubmittedForViolation: attempt.autoSubmittedForViolation,
       violationReason: attempt.violationReason,
       violationLogJson: attempt.violationLogJson,
@@ -639,7 +633,7 @@ export async function getExamAttemptDetail(examId: string, attemptId: string, ac
       autoViolationMarks: round2(
         Math.min(
           exam.totalMarks,
-          Math.max(0, (attempt.tabSwitchCount + attempt.fullscreenExitCount + attempt.extensionOrAiAlertCount) * (exam.violationPenaltyPoints ?? 0))
+          Math.max(0, (attempt.tabSwitchCount + attempt.fullscreenExitCount) * (exam.violationPenaltyPoints ?? 0))
         )
       ),
       facultyAdjustedScore: attempt.facultyAdjustedScore,

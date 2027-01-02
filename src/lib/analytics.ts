@@ -25,7 +25,6 @@ export interface MarkRow {
   enableViolationScoring?: boolean;
   violationPenaltyPoints?: number;
   violationCount?: number;
-  extensionOrAiAlertCount?: number;
   scoreOverrideReason?: string | null;
   scoreOverriddenByName?: string | null;
   scoreOverriddenAt?: Date | null;

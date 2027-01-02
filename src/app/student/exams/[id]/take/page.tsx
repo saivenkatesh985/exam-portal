@@ -64,7 +64,6 @@ interface TakeResponse {
     status: string;
     tabSwitchCount: number;
     fullscreenExitCount: number;
-    extensionOrAiAlertCount?: number;
     autoSubmittedForViolation: boolean;
     violationReason: string | null;
   };
@@ -112,7 +111,6 @@ interface ViolationResponse {
   autoSubmitted: boolean;
   tabSwitchCount: number;
   fullscreenExitCount: number;
-  extensionOrAiAlertCount?: number;
   totalViolations: number;
   maxViolations: number;
   violationReason?: string | null;
@@ -123,7 +121,6 @@ interface ViolationResponse {
 interface AutoSubmitInfo {
   tabSwitchCount: number;
   fullscreenExitCount: number;
-  extensionOrAiAlertCount?: number;
   totalViolations: number;
   maxViolations: number;
   violationReason: string | null;
@@ -308,7 +305,6 @@ export default function TakeExamPage() {
   const [extraTimeBannerVisible, setExtraTimeBannerVisible] = React.useState(false);
   const [tabSwitchCount, setTabSwitchCount] = React.useState(0);
   const [fullscreenExitCount, setFullscreenExitCount] = React.useState(0);
-  const [extensionOrAiAlertCount, setExtensionOrAiAlertCount] = React.useState(0);
   const [violationNotice, setViolationNotice] = React.useState<string | null>(null);
   const [autoSubmittedInfo, setAutoSubmittedInfo] = React.useState<AutoSubmitInfo | null>(null);
   const [resultsPublished, setResultsPublished] = React.useState<boolean | null>(null);
@@ -344,10 +340,8 @@ export default function TakeExamPage() {
   const fullscreenExitCountRef = React.useRef<number>(0);
   const pendingTabSwitchRef = React.useRef<number>(0);
   const pendingFullscreenExitRef = React.useRef<number>(0);
-  const pendingExtensionOrAiAlertRef = React.useRef<number>(0);
   const pendingEventsRef = React.useRef<ViolationEventPayload[]>([]);
   const lastSwitchRef = React.useRef<number>(0);
-  const lastFocusAlertRef = React.useRef<number>(0);
   const violationFlushTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const violationInFlightRef = React.useRef<boolean>(false);
   const activeRef = React.useRef<boolean>(false);
@@ -437,7 +431,6 @@ export default function TakeExamPage() {
     fullscreenExitCountRef.current = info.fullscreenExitCount;
     setTabSwitchCount(info.tabSwitchCount);
     setFullscreenExitCount(info.fullscreenExitCount);
-    setExtensionOrAiAlertCount(info.extensionOrAiAlertCount ?? 0);
     setAutoSubmittedInfo(info);
     setViolationNotice(null);
     setSubmitOpen(false);
@@ -447,7 +440,7 @@ export default function TakeExamPage() {
   }
 
   function recordViolationNotice(message: string): void {
-    const total = tabSwitchCountRef.current + fullscreenExitCountRef.current + pendingExtensionOrAiAlertRef.current;
+    const total = tabSwitchCountRef.current + fullscreenExitCountRef.current;
     setViolationNotice(`${message} (${total} violation${total === 1 ? "" : "s"} recorded so far.)`);
     setShowIntegrityWarning(true);
     scheduleViolationFlush();
@@ -475,7 +468,6 @@ export default function TakeExamPage() {
     if (!activeRef.current || autoSubmittedRef.current || submittingRef.current) return;
     //Suppress an immediate blur right after leaving fullscreen from double-counting.
     lastSwitchRef.current = Date.now();
-    lastFocusAlertRef.current = Date.now();
     pendingFullscreenExitRef.current += 1;
     fullscreenExitCountRef.current += 1;
     setFullscreenExitCount(fullscreenExitCountRef.current);
@@ -483,17 +475,6 @@ export default function TakeExamPage() {
     queueViolationEvent("FULLSCREEN_EXIT", "Exiting full-screen mode (fullscreenchange) is recorded.");
     recordViolationNotice("Exiting full-screen mode is recorded.");
     toast.warning("Exiting full screen is recorded and reported to your instructor.");
-  }
-
-  function recordFocusOrCopyViolation(type: string, reason: string): void {
-    if (!activeRef.current || autoSubmittedRef.current || submittingRef.current) return;
-    const now = Date.now();
-    if (now - lastFocusAlertRef.current < SWITCH_COOLDOWN_MS) return;
-    lastFocusAlertRef.current = now;
-    pendingExtensionOrAiAlertRef.current += 1;
-    queueViolationEvent(type, reason);
-    recordViolationNotice(reason);
-    toast.warning(`${reason} Reported to your instructor.`);
   }
 
   async function flushViolations(): Promise<void> {
@@ -505,9 +486,8 @@ export default function TakeExamPage() {
     }
     const tabIncrement = Math.min(50, pendingTabSwitchRef.current);
     const fsIncrement = Math.min(50, pendingFullscreenExitRef.current);
-    const alertIncrement = Math.min(50, pendingExtensionOrAiAlertRef.current);
     const events = pendingEventsRef.current.slice(0, 100);
-    if (tabIncrement === 0 && fsIncrement === 0 && alertIncrement === 0) return;
+    if (tabIncrement === 0 && fsIncrement === 0) return;
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       scheduleViolationFlush();
       return;
@@ -515,7 +495,6 @@ export default function TakeExamPage() {
 
     pendingTabSwitchRef.current -= tabIncrement;
     pendingFullscreenExitRef.current -= fsIncrement;
-    pendingExtensionOrAiAlertRef.current -= alertIncrement;
     pendingEventsRef.current = pendingEventsRef.current.slice(events.length);
     violationInFlightRef.current = true;
     try {
@@ -524,7 +503,6 @@ export default function TakeExamPage() {
         body: JSON.stringify({
           tabSwitchIncrement: tabIncrement,
           fullscreenExitIncrement: fsIncrement,
-          extensionOrAiAlertIncrement: alertIncrement,
           events,
         }),
         silent: true,
@@ -533,12 +511,10 @@ export default function TakeExamPage() {
       fullscreenExitCountRef.current = res.fullscreenExitCount;
       setTabSwitchCount(res.tabSwitchCount);
       setFullscreenExitCount(res.fullscreenExitCount);
-      setExtensionOrAiAlertCount(res.extensionOrAiAlertCount ?? 0);
       if (res.autoSubmitted) {
         handleViolationAutoSubmit({
           tabSwitchCount: res.tabSwitchCount,
           fullscreenExitCount: res.fullscreenExitCount,
-          extensionOrAiAlertCount: res.extensionOrAiAlertCount,
           totalViolations: res.totalViolations,
           maxViolations: res.maxViolations,
           violationReason: res.violationReason ?? null,
@@ -554,7 +530,6 @@ export default function TakeExamPage() {
     } catch {
       pendingTabSwitchRef.current += tabIncrement;
       pendingFullscreenExitRef.current += fsIncrement;
-      pendingExtensionOrAiAlertRef.current += alertIncrement;
       pendingEventsRef.current = [...events, ...pendingEventsRef.current].slice(-100);
       scheduleViolationFlush();
     } finally {
@@ -853,7 +828,6 @@ export default function TakeExamPage() {
       fullscreenExitCountRef.current = Math.max(fullscreenExitCountRef.current, fresh.attempt.fullscreenExitCount);
       setTabSwitchCount(tabSwitchCountRef.current);
       setFullscreenExitCount(fullscreenExitCountRef.current);
-      if (fresh.attempt.extensionOrAiAlertCount != null) setExtensionOrAiAlertCount(fresh.attempt.extensionOrAiAlertCount);
       if (fresh.attempt.status !== "IN_PROGRESS" || remaining <= 0) {
         void submitExamRef.current(true);
       }
@@ -902,7 +876,6 @@ export default function TakeExamPage() {
       fullscreenExitCountRef.current = take.attempt.fullscreenExitCount;
       setTabSwitchCount(take.attempt.tabSwitchCount);
       setFullscreenExitCount(take.attempt.fullscreenExitCount);
-      setExtensionOrAiAlertCount(take.attempt.extensionOrAiAlertCount ?? 0);
       extraMinutesRef.current = take.attempt.extraMinutes;
       setExtraMinutes(take.attempt.extraMinutes);
       setExtraTimeNote(take.attempt.extraTimeNote);
@@ -1177,26 +1150,6 @@ export default function TakeExamPage() {
         if (pendingRef.current.size > 0) void flushPendingSavesRef.current({ silent: true });
       }
     };
-    const onBlur = () => {
-      if (!activeRef.current) return;
-      if (!document.hidden) {
-        recordFocusOrCopyViolation("WINDOW_BLUR", "Window focus lost (possible browser extension or AI overlay).");
-      }
-    };
-    const onCopyBlock = () => {
-      recordFocusOrCopyViolation("COPY", "Copy attempt detected during the exam.");
-    };
-    const onCutBlock = () => {
-      recordFocusOrCopyViolation("CUT", "Cut attempt detected during the exam.");
-    };
-    const onPasteBlock = () => {
-      recordFocusOrCopyViolation("PASTE", "Paste attempt detected during the exam.");
-    };
-    const onContextMenu = (event: MouseEvent) => {
-      if (!activeRef.current) return;
-      event.preventDefault();
-      recordFocusOrCopyViolation("CONTEXT_MENU", "Right-click context menu opened during the exam.");
-    };
     const onFocus = () => {
       if (!activeRef.current) return;
       void pollDeadlineRef.current();
@@ -1242,11 +1195,6 @@ export default function TakeExamPage() {
     setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("visibilitychange", onVisibilityChange);
     document.addEventListener("fullscreenchange", onFullscreenChange);
-    document.addEventListener("copy", onCopyBlock);
-    document.addEventListener("cut", onCutBlock);
-    document.addEventListener("paste", onPasteBlock);
-    document.addEventListener("contextmenu", onContextMenu);
-    window.addEventListener("blur", onBlur);
     window.addEventListener("focus", onFocus);
     window.addEventListener("pagehide", onPageHide);
     window.addEventListener("online", onOnline);
@@ -1257,11 +1205,6 @@ export default function TakeExamPage() {
       exitFullscreenSafe();
       document.removeEventListener("visibilitychange", onVisibilityChange);
       document.removeEventListener("fullscreenchange", onFullscreenChange);
-      document.removeEventListener("copy", onCopyBlock);
-      document.removeEventListener("cut", onCutBlock);
-      document.removeEventListener("paste", onPasteBlock);
-      document.removeEventListener("contextmenu", onContextMenu);
-      window.removeEventListener("blur", onBlur);
       window.removeEventListener("focus", onFocus);
       window.removeEventListener("pagehide", onPageHide);
       window.removeEventListener("online", onOnline);
@@ -1402,11 +1345,11 @@ export default function TakeExamPage() {
               {exam.negativeMarkingEnabled && <Badge variant="warning">Negative marking</Badge>}
               {exam.autoSubmitOnViolation && (
                 <Badge
-                  variant={tabSwitchCount + fullscreenExitCount + extensionOrAiAlertCount >= exam.maxViolations ? "danger" : "warning"}
+                  variant={tabSwitchCount + fullscreenExitCount >= exam.maxViolations ? "danger" : "warning"}
                   className="gap-1"
                 >
                   <AlertTriangle className="h-3 w-3" />
-                  Violations: {tabSwitchCount + fullscreenExitCount + (extensionOrAiAlertCount ?? 0)} / {exam.maxViolations}
+                  Violations: {tabSwitchCount + fullscreenExitCount} / {exam.maxViolations}
                 </Badge>
               )}
             </div>

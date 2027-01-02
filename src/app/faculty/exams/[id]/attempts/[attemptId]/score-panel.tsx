@@ -22,7 +22,6 @@ export interface AttemptScoreData {
   totalScore: number;
   tabSwitchCount: number;
   fullscreenExitCount?: number;
-  extensionOrAiAlertCount?: number;
   autoSubmittedForViolation?: boolean;
   violationReason?: string | null;
   violationLogJson?: string | null;
@@ -63,7 +62,7 @@ export function ScorePanel({ attemptId, attempt, exam, onSaved }: ScorePanelProp
   const adjusted = attempt.facultyAdjustedScore ?? null;
   const showScoreEditor = Boolean(exam.enableViolationScoring) || deduction > 0 || adjusted !== null;
   const violationCount =
-    attempt.tabSwitchCount + (attempt.fullscreenExitCount ?? 0) + (attempt.extensionOrAiAlertCount ?? 0);
+    attempt.tabSwitchCount + (attempt.fullscreenExitCount ?? 0);
   const log = parseLog(attempt.violationLogJson);
   const [editing, setEditing] = React.useState(false);
   const [adjustedValue, setAdjustedValue] = React.useState(String(adjusted ?? attempt.originalScore ?? attempt.totalScore));
@@ -150,7 +149,7 @@ export function ScorePanel({ attemptId, attempt, exam, onSaved }: ScorePanelProp
             <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Violation Count</p>
             <p className="mt-1 text-lg font-bold text-slate-900">{violationCount}</p>
             <p className="text-[11px] text-muted-foreground">
-              Tab {attempt.tabSwitchCount} · FS {attempt.fullscreenExitCount ?? 0} · Focus/Copy {attempt.extensionOrAiAlertCount ?? 0}
+              Tab {attempt.tabSwitchCount} · FS {attempt.fullscreenExitCount ?? 0}
             </p>
           </div>
           <div className="rounded-lg border bg-slate-50 p-3">

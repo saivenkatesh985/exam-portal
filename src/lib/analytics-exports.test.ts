@@ -98,10 +98,10 @@ describe("export generators", () => {
   it("supports choosing only requested columns (essential preset)", () => {
     const cols = resolveColumns(ESSENTIAL_COLUMN_KEYS.join(","));
     expect(cols.map((c) => c.label)).toEqual([
-      "Roll Number", "Name", "Exam", "Original Marks", "Grade", "Submitted At (IST)",
+      "Roll Number", "Name", "Exam Title", "Original Marks", "Grade", "Submitted At (IST)",
     ]);
     const csv = generateCsv([row({ rollNo: "25EU05R0001" })], cols).toString("utf8");
-    expect(csv.split("\r\n")[0]).toBe("\uFEFFRoll Number,Name,Exam,Original Marks,Grade,Submitted At (IST)");
+    expect(csv.split("\r\n")[0]).toBe("\uFEFFRoll Number,Name,Exam Title,Original Marks,Grade,Submitted At (IST)");
     expect(csv).toContain("25EU05R0001");
     expect(csv).not.toContain("Tab Switches");
     expect(resolveColumns("").length).toBeGreaterThan(10);

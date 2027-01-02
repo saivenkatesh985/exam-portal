@@ -148,14 +148,13 @@ export async function buildMarkRows(filters: MarksFilters, actor: AuthUser): Pro
       autoViolationMarks: round2(
         Math.min(
           totalMarks,
-          Math.max(0, (a.tabSwitchCount + a.fullscreenExitCount + a.extensionOrAiAlertCount) * (a.exam.violationPenaltyPoints ?? 0))
+          Math.max(0, (a.tabSwitchCount + a.fullscreenExitCount) * (a.exam.violationPenaltyPoints ?? 0))
         )
       ),
       facultyAdjustedScore: a.facultyAdjustedScore,
       enableViolationScoring: a.exam.enableViolationScoring,
       violationPenaltyPoints: a.exam.violationPenaltyPoints,
-      violationCount: a.tabSwitchCount + a.fullscreenExitCount + a.extensionOrAiAlertCount,
-      extensionOrAiAlertCount: a.extensionOrAiAlertCount,
+      violationCount: a.tabSwitchCount + a.fullscreenExitCount,
       scoreOverrideReason: a.scoreOverrideReason,
       scoreOverriddenByName: a.scoreOverriddenBy?.name ?? null,
       scoreOverriddenAt: a.scoreOverriddenAt,
@@ -185,7 +184,6 @@ export async function buildMarkRows(filters: MarksFilters, actor: AuthUser): Pro
     enableViolationScoring: undefined,
     violationPenaltyPoints: undefined,
     violationCount: undefined,
-    extensionOrAiAlertCount: undefined,
     violationReason: undefined,
     violationLogJson: undefined,
     tabSwitchCount: 0,

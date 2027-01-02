@@ -238,7 +238,6 @@ export const saveAnswerSchema = z.object({
 export const violationSchema = z.object({
   tabSwitchIncrement: z.coerce.number().int().min(0).max(50).default(0),
   fullscreenExitIncrement: z.coerce.number().int().min(0).max(50).default(0),
-  extensionOrAiAlertIncrement: z.coerce.number().int().min(0).max(50).default(0),
   events: z
     .array(
       z.object({

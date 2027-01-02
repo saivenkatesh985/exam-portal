@@ -68,9 +68,20 @@ export const EXPORT_COLUMNS: ExportColumn[] = [
 export const ALL_COLUMN_KEYS = EXPORT_COLUMNS.map((c) => c.key);
 export const ESSENTIAL_COLUMN_KEYS = ["rollNo", "name", "examTitle", "marks", "grade", "submittedAt"];
 
+/** Sensible printable default when no explicit column order is supplied. */
+export const DEFAULT_EXPORT_COLUMN_KEYS = [
+  "rollNo", "name", "email", "department", "section",
+  "examTitle", "originalScore", "maxMarks", "percentage", "grade", "passStatus",
+  "violationMarks", "finalScore", "submittedAtIst",
+];
+
+const DEFAULT_COLUMNS = DEFAULT_EXPORT_COLUMN_KEYS
+  .map((key) => EXPORT_COLUMNS.find((c) => c.key === key))
+  .filter((c): c is ExportColumn => Boolean(c));
+
 /** Preserves the exact requested column order (with legacy aliases resolved). */
 export function resolveColumns(fields?: string | string[] | null): ExportColumn[] {
-  if (!fields || (Array.isArray(fields) && fields.length === 0)) return EXPORT_COLUMNS;
+  if (!fields || (Array.isArray(fields) && fields.length === 0)) return DEFAULT_COLUMNS;
   const requested = (Array.isArray(fields) ? fields : String(fields).split(","))
     .map((k) => String(k).trim())
     .filter(Boolean);
@@ -88,7 +99,7 @@ export function resolveColumns(fields?: string | string[] | null): ExportColumn[
   return out.length ? out : EXPORT_COLUMNS;
 }
 
-export function exportTable(rows: MarkRow[], columns: ExportColumn[] = EXPORT_COLUMNS, ctx?: ExportContext) {
+export function exportTable(rows: MarkRow[], columns: ExportColumn[] = DEFAULT_COLUMNS, ctx?: ExportContext) {
   return {
     headers: columns.map((c) => c.label),
     values: rows.map((r) => columns.map((c) => c.value(r, ctx))),
@@ -104,7 +115,7 @@ function escapeCsv(value: string | number): string {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export function generateCsv(rows: MarkRow[], columns: ExportColumn[] = EXPORT_COLUMNS, ctx?: ExportContext): Buffer {
+export function generateCsv(rows: MarkRow[], columns: ExportColumn[] = DEFAULT_COLUMNS, ctx?: ExportContext): Buffer {
   const { headers, values } = exportTable(rows, columns, ctx);
   const lines = [headers, ...values].map((line) => line.map(escapeCsv).join(","));
   return Buffer.from("\uFEFF" + lines.join("\r\n"), "utf8");
@@ -112,7 +123,7 @@ export function generateCsv(rows: MarkRow[], columns: ExportColumn[] = EXPORT_CO
 
 export async function generateXlsx(
   rows: MarkRow[],
-  columns: ExportColumn[] = EXPORT_COLUMNS,
+  columns: ExportColumn[] = DEFAULT_COLUMNS,
   ctx?: ExportContext
 ): Promise<Buffer> {
   const { headers, values } = exportTable(rows, columns, ctx);
@@ -144,7 +155,7 @@ export async function generateXlsx(
     { property: "Column Order", value: (ctx?.columnOrder ?? columns.map((c) => c.key)).join(",") },
     { property: "Export Hash", value: ctx?.exportHash ?? "n/a" },
     { property: "Record Count", value: rows.length },
-    { property: "Sheet Protection", value: "Locked / read-only" },
+    { property: "Sheet Protection", value: "Locked" },
   ]);
   meta.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
   meta.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF13294B" } };
@@ -161,13 +172,13 @@ export async function generateXlsx(
 
 export function generatePdf(
   rows: MarkRow[],
-  title = "MRDU — Examination Marksheet",
-  columns: ExportColumn[] = EXPORT_COLUMNS,
+  title = "MRDU - Examination Marksheet",
+  columns: ExportColumn[] = DEFAULT_COLUMNS,
   ctx?: ExportContext
 ): Buffer {
   const { headers, values } = exportTable(rows, columns, ctx);
   const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
-  doc.setProperties({ title, subject: "Read-only MRDU examination report", creator: "MRDU Exam Portal" });
+  doc.setProperties({ title, subject: "MRDU examination report", creator: "MRDU Exam Portal" });
   const pdfLogo = ctx?.logoDataUrl?.match(/^data:image\/(png|jpeg);base64,(.+)$/);
   const hasLogo = Boolean(pdfLogo);
   if (pdfLogo) doc.addImage(pdfLogo[2], pdfLogo[1].toUpperCase(), 40, 18, 28, 30);
@@ -181,29 +192,24 @@ export function generatePdf(
   );
   doc.setTextColor(0, 0, 0);
 
+  const dense = columns.length > 20;
   autoTable(doc, {
     startY: 72,
     head: [headers],
     body: values.map((r) => r.map((v) => String(v))),
     theme: "grid",
-    styles: { fontSize: 7.5, cellPadding: 4 },
+    styles: { fontSize: dense ? 6 : 7.5, cellPadding: dense ? 2.5 : 4, overflow: "linebreak" },
     headStyles: { fillColor: [19, 41, 75], textColor: 255, fontStyle: "bold" },
     alternateRowStyles: { fillColor: [248, 250, 252] },
-    margin: { left: 30, right: 30 },
+    margin: { left: 24, right: 24 },
+    tableWidth: "auto",
   });
 
-  // Read-only watermark and integrity footer.
-  doc.saveGraphicsState();
-  doc.setGState(new (doc as unknown as { GState: new (o: { opacity: number }) => unknown }).GState({ opacity: 0.1 }));
-  doc.setTextColor(240, 83, 54);
-  doc.setFontSize(48);
-  doc.text("MRDU · READ-ONLY REPORT", 220, 400, { angle: 30 });
-  doc.restoreGraphicsState();
-
+  // Integrity footer (no watermark).
   const pageHeight = doc.internal.pageSize.getHeight();
   doc.setFontSize(7);
   doc.setTextColor(100, 116, 139);
-  doc.text(`Export Hash: ${ctx?.exportHash ?? "n/a"}  ·  Verified in IST  ·  originalScore is immutable`, 30, pageHeight - 18);
+  doc.text(`Export Hash: ${ctx?.exportHash ?? "n/a"}  |  Verified in IST  |  originalScore is immutable`, 24, pageHeight - 18);
 
   return Buffer.from(doc.output("arraybuffer"));
 }

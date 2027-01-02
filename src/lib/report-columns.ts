@@ -92,6 +92,8 @@ export const REPORT_COLUMNS: Record<string, ReportColumnDef> = {
   department: { key: "department", label: "Department", category: "Identity", value: (r) => r.branch?.trim() || r.studentClass?.trim() || "N/A" },
   section: { key: "section", label: "Section", category: "Identity", value: (r) => r.section?.trim() || "N/A" },
   batch: { key: "batch", label: "Batch", category: "Identity", value: (r) => [r.year, r.semester].filter(Boolean).join(" · ") || "N/A" },
+  examTitle: { key: "examTitle", label: "Exam Title", category: "Identity", value: (r) => r.examTitle },
+  subject: { key: "subject", label: "Subject", category: "Identity", value: (r) => r.subject },
 
   // Scoring & Grading
   originalScore: { key: "originalScore", label: "Original Marks", category: "Scoring", value: (r) => round2(r.originalScore ?? r.score) },
@@ -114,10 +116,9 @@ export const REPORT_COLUMNS: Record<string, ReportColumnDef> = {
   durationFormatted: { key: "durationFormatted", label: "Duration", category: "Timing", value: (r) => `${round2(r.timeTakenMinutes)} min` },
 
   // Anti-Cheat Telemetry
-  violationCount: { key: "violationCount", label: "Violation Count", category: "Telemetry", value: (r) => r.violationCount ?? r.tabSwitchCount + (r.fullscreenExitCount ?? 0) + (r.extensionOrAiAlertCount ?? 0) },
+  violationCount: { key: "violationCount", label: "Violation Count", category: "Telemetry", value: (r) => r.violationCount ?? r.tabSwitchCount + (r.fullscreenExitCount ?? 0) },
   tabSwitchCount: { key: "tabSwitchCount", label: "Tab Switches", category: "Telemetry", value: (r) => r.tabSwitchCount },
   fullscreenExitCount: { key: "fullscreenExitCount", label: "Fullscreen Exits", category: "Telemetry", value: (r) => r.fullscreenExitCount ?? 0 },
-  extensionOrAiAlertCount: { key: "extensionOrAiAlertCount", label: "Focus / Copy / AI Alerts", category: "Telemetry", value: (r) => r.extensionOrAiAlertCount ?? 0 },
   violationReason: { key: "violationReason", label: "Violation Reason", category: "Telemetry", value: (r) => r.violationReason ?? "" },
   violationLogSummary: { key: "violationLogSummary", label: "Violation Log Summary", category: "Telemetry", value: (r) => violationLogSummary(r) },
 
